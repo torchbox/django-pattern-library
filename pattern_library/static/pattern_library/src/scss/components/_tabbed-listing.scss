@@ -27,14 +27,14 @@
 
             &:hover {
                 color: $black;
-                background-color: $color-primary;
+                background-color: var(--color-primary);
             }
         }
 
         &--active {
             > a {
                 color: $black;
-                background-color: $color-primary;
+                background-color: var(--color-primary);
             }
         }
 
