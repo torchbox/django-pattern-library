@@ -5,6 +5,7 @@
 ### Fixed
 
 - Change the way template directories are determined to work with Jinja2 APP_DIRS deployments ([#269](https://github.com/torchbox/django-pattern-library/issues/269))
+- Fix heading order and landmark uniqueness in the pattern library UI ([#279](https://github.com/torchbox/django-pattern-library/issues/279), [#280](https://github.com/torchbox/django-pattern-library/issues/280))
 
 ## [1.6.0](https://github.com/torchbox/django-pattern-library/releases/tag/v1.6.0) - 2026-07-24
 
