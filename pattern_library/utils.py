@@ -3,12 +3,10 @@ import os
 import re
 from pathlib import Path
 
-from django.conf import settings
-from django.template import TemplateDoesNotExist
+from django.template import TemplateDoesNotExist, engines
 from django.template.context import Context
 from django.template.loader import get_template, render_to_string
 from django.template.loader_tags import ExtendsNode
-from django.template.loaders.app_directories import get_app_template_dirs
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
@@ -84,14 +82,12 @@ def sort_pattern_entries(group):
 
 
 def get_template_dirs():
-    template_dirs = [
-        d for engines in settings.TEMPLATES for d in engines.get("DIRS", [])
-    ]
-    template_dirs_paths = [Path(d).absolute() for d in template_dirs]
-    template_app_dirs = get_app_template_dirs("templates")
-    # Use set to avoid duplicates in case more than one engine is used and
-    # both find the same dirs
-    return list(set(template_dirs_paths).union(set(template_app_dirs)))
+    template_dirs = []
+    for engine in engines.all():
+        template_dirs.extend(engine.template_dirs)
+
+    # Normalize paths and preserve engine resolution order while de-duplicating.
+    return list(dict.fromkeys(Path(d).absolute() for d in template_dirs))
 
 
 def get_pattern_config_str(template_name):
