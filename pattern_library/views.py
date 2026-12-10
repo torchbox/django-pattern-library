@@ -126,6 +126,7 @@ def _pattern_group_listing(group, namespace):
             {
                 "template_name": name,
                 "name": str(template.pattern_name),
+                "status": template.pattern_status or None,
                 "url": reverse(f"{namespace}:display_pattern", args=[name]),
                 "render_url": reverse(f"{namespace}:render_pattern", args=[name]),
             }

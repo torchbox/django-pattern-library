@@ -22,18 +22,27 @@ class PatternListTests(SimpleTestCase):
             [section["name"] for section in data["groups"]],
             ["atoms", "molecules", "pages", "jinja", "jinja pages"],
         )
-        for section_index, group_name, template_name, display_name in [
+        for section_index, group_name, template_name, display_name, status in [
             (
                 0,
                 "test_custom_yaml_tag",
                 "patterns/atoms/test_custom_yaml_tag/test_custom_yaml_tag.html",
                 "Custom YAML tag",
+                None,
+            ),
+            (
+                1,
+                "accordion",
+                "patterns/molecules/accordion/accordion.html",
+                "accordion.html",
+                "In review",
             ),
             (
                 3,
                 "button",
                 "patterns_jinja/components/button/button.html",
                 "button.html",
+                None,
             ),
         ]:
             groups = data["groups"][section_index]["groups"]
@@ -44,6 +53,7 @@ class PatternListTests(SimpleTestCase):
                 [
                     {
                         "name": display_name,
+                        "status": status,
                         "template_name": template_name,
                         "url": f"/design/pattern/{template_name}",
                         "render_url": f"/design/render-pattern/{template_name}",
