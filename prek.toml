@@ -1,0 +1,31 @@
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "Ruff lint"
+entry = "uv run ruff check --force-exclude"
+language = "system"
+types = ["python"]
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "Ruff format"
+entry = "uv run ruff format --check --force-exclude"
+language = "system"
+types = ["python"]
+
+[[repos.hooks]]
+id = "biome"
+name = "Biome format"
+entry = "pnpm exec biome format --no-errors-on-unmatched --files-ignore-unknown=true"
+language = "system"
+types = ["text"]
+
+[[repos.hooks]]
+id = "stylelint"
+name = "Stylelint"
+entry = "pnpm lint:css"
+language = "system"
+types_or = ["css", "scss"]
+pass_filenames = false

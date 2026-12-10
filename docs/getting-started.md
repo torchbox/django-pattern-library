@@ -9,8 +9,8 @@ django-pattern-library is available [on PyPI](https://pypi.org/project/django-pa
 ```sh
 # With pip,
 pip install django-pattern-library
-# Alternatively, with Poetry,
-poetry add --dev django-pattern-library
+# Alternatively, with uv,
+uv add --dev django-pattern-library
 ```
 
 ### Compatibility
@@ -18,7 +18,7 @@ poetry add --dev django-pattern-library
 We support:
 
 - Django 4.2, 5.2, 6.0, 6.1
-- Python 3.10, 3.11, 3.12, 3.13, 3.14
+- Python 3.11, 3.12, 3.13, 3.14, 3.15
 - Django Templates and Jinja (experimental)
 - Modern “evergreen” desktop and mobile browsers
 

@@ -73,8 +73,9 @@ site
 target/
 # IPython Notebook
 .ipynb_checkpoints
-# pyenv
-.python-version
+# Development environments
+.venv/
+.ruff_cache/
 # celery beat schedule file
 celerybeat-schedule
 # virtualenv

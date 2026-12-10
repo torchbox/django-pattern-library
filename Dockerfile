@@ -1,4 +1,4 @@
-FROM python:3.10
+FROM python:3.15
 
 WORKDIR /app
 
@@ -13,10 +13,9 @@ ENV PATH=/venv/bin:/home/dpl/.local/bin:$PATH \
 
 USER dpl
 
-RUN pip install --user "poetry>=2.1.2,<3" && \
-    python -m venv /venv/
-
-COPY pyproject.toml ./
-RUN poetry install --no-root
+COPY --from=ghcr.io/astral-sh/uv:0.11.17 /uv /usr/local/bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/venv
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-install-project
 
 CMD django-admin runserver 0.0.0.0:8000

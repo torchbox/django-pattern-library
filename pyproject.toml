@@ -1,72 +1,70 @@
-[tool.poetry]
+[project]
 name = "django-pattern-library"
 version = "1.6.0"
 description = "A module for Django that allows to build pattern libraries for your projects."
-authors = ["Thibaud Colas <thibaud.colas@torchbox.com>"]
+authors = [{name = "Thibaud Colas", email = "thibaud.colas@torchbox.com"}]
 license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 readme = "README.md"
-repository = "https://github.com/torchbox/django-pattern-library"
-documentation = "https://torchbox.github.io/django-pattern-library/"
+requires-python = ">=3.11"
+dependencies = ["Django>=4.2", "PyYAML>=5.1", "Markdown>=3.1"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Web Environment",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: BSD License",
   "Operating System :: OS Independent",
   "Programming Language :: Python",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Framework :: Django",
   "Framework :: Django :: 4.2",
   "Framework :: Django :: 5.2",
   "Framework :: Django :: 6.0",
   "Framework :: Django :: 6.1",
 ]
-packages = [{ include = "pattern_library" }]
-include = [
-  { path = "pattern_library/static/pattern_library/dist/bundle.js", format = [
-    "sdist",
-    "wheel",
-  ] },
-]
-exclude = ['pattern_library/static/pattern_library/src/**/*']
 
-[tool.poetry.urls]
+[project.urls]
+repository = "https://github.com/torchbox/django-pattern-library"
+documentation = "https://torchbox.github.io/django-pattern-library/"
 "Demo" = "https://torchbox.github.io/django-pattern-library/demo/"
 "Support" = "https://github.com/torchbox/django-pattern-library/discussions"
 "Issues" = "https://github.com/torchbox/django-pattern-library/issues"
 
-[tool.poetry.dependencies]
-python = "^3.10"
-Django = ">=4.2"
-PyYAML = ">=5.1"
-Markdown = ">=3.1"
-
-[tool.poetry.group.dev.dependencies]
-beautifulsoup4 = "^4.8"
-coverage = "^7.4"
-flake8 = { version = "^7.0", python = ">=3.8.1,<4.0" }
-isort = "^5.10.1"
-mkdocs = "^1.1.2"
-mkdocs-material = "^5.5.14"
-pymdown-extensions = "^10.0"
-mkdocs-git-revision-date-plugin = "^0.3.1"
-mkdocs-redirects = "^1.0.3"
-black = "^25.1.0"
-mkdocs-llmstxt-md = "^0.2.0"
-
-[tool.isort]
-known_first_party = "pattern_library"
-known_django = "django"
-skip = ".tox,venv,migrations,node_modules"
-skip_gitignore = true
-sections = "FUTURE,STDLIB,DJANGO,THIRDPARTY,FIRSTPARTY,LOCALFOLDER"
-default_section = "THIRDPARTY"
-profile = "black"
+[dependency-groups]
+dev = [
+  "beautifulsoup4", "coverage", "jinja2", "prek", "ruff",
+  "mkdocs>=1.6.1", "mkdocs-material>=9", "pymdown-extensions",
+  "mkdocs-git-revision-date-plugin", "mkdocs-redirects", "mkdocs-llmstxt-md",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "pattern_library"
+module-root = ""
+source-exclude = ["pattern_library/static/pattern_library/src/**"]
+
+[tool.ruff]
+extend-exclude = ["local", "*.md"]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 13
+
+[tool.ruff.lint.isort]
+known-first-party = ["pattern_library", "tests"]
+section-order = ["future", "standard-library", "django", "third-party", "first-party", "local-folder"]
+
+[tool.ruff.lint.isort.sections]
+django = ["django"]
+
+[tool.coverage.run]
+source = ["pattern_library"]

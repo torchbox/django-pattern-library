@@ -6,6 +6,10 @@
 
 - Add a `register_yaml_tag` decorator to make use of custom YAML tags in contexts ([#260](https://github.com/torchbox/django-pattern-library/pull/260)).
 
+### Changed
+
+- Support Python 3.11–3.15 and drop Python 3.10.
+
 ### Fixed
 
 - Fix duplicate main landmarks on demo search pages and Jinja page bases, and keep generated sprite lists inside the main landmark ([#300](https://github.com/torchbox/django-pattern-library/issues/300), [#304](https://github.com/torchbox/django-pattern-library/issues/304), [#323](https://github.com/torchbox/django-pattern-library/issues/323), [#327](https://github.com/torchbox/django-pattern-library/issues/327))

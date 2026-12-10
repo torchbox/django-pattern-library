@@ -7,76 +7,58 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: pipx install "poetry>=2.1.2,<3"
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
-          cache: 'poetry'
-      - run: pip install tox
-      - run: tox -e lint,py314-dj60
-  test_compatibility:
-    needs: test
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        python: ['3.12', '3.13', '3.14']
+        django: ['Django~=5.2.0', 'Django~=6.0.0', 'Django~=6.1.0']
         include:
-          # Test with all supported Django versions, for all compatible Python versions.
-          # See https://docs.djangoproject.com/en/dev/faq/install/#what-python-version-can-i-use-with-django for the official matrix.
-          # Additionally test on Django’s main branch with the most recent Python version.
-          - python: '3.10'
-            toxenv: py310-dj42,py310-dj52
           - python: '3.11'
-            toxenv: py311-dj42,py311-dj52
+            django: Django~=4.2.0
           - python: '3.12'
-            toxenv: py312-dj42,py312-dj52,py312-dj60
-          - python: '3.13'
-            toxenv: py313-dj42,py313-dj52,py313-dj60
-          - python: '3.14'
-            toxenv: py314-dj52,py314-djmain
+            django: Django~=4.2.0
+          - python: '3.11'
+            django: Django~=5.2.0
+          - python: '3.15'
+            django: Django~=6.1.0
+          - python: '3.15'
+            django: https://github.com/django/django/archive/main.zip
     steps:
       - uses: actions/checkout@v6
-      - run: pipx install "poetry>=2.1.2,<3"
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python }}
-          allow-prereleases: true
-      - run: pip install tox
-      - run: tox -q
-        env:
-          TOXENV: ${{ matrix.toxenv }}
+      - uses: astral-sh/setup-uv@v10
+      - run: uv python install "${{ matrix.python }}"
+      - run: uv sync --locked --python "${{ matrix.python }}"
+      - run: uv pip install "${{ matrix.django }}"
+      - run: .venv/bin/python -X dev -W error runtests.py
+      - run: .venv/bin/django-admin render_patterns --settings=tests.settings.dev --pythonpath=. --dry-run
   build_site:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10
       - uses: actions/setup-node@v6
         with:
-          node-version-file: '.nvmrc'
-      - run: npm ci --no-audit
-      - run: npm run lint
-      - run: npm run build
-      - run: pipx install "poetry>=2.1.2,<3"
-      - uses: actions/setup-python@v6
-        with:
-          python-version-file: pyproject.toml
-          cache: 'poetry'
-      - run: poetry install
-      - run: poetry run django-admin runserver --settings=tests.settings.production --pythonpath=. &
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - uses: extractions/setup-just@v4
+      - run: uv sync --locked
+      - run: just lint
+      - run: just build
+      - run: uv run django-admin runserver --settings=tests.settings.production --pythonpath=. &
       # Docs website build.
-      - run: poetry run mkdocs build --strict
+      - run: uv run mkdocs build --strict
       # Demo website build.
       - run: wget --mirror --page-requisites --no-parent --no-verbose http://localhost:8000/django-pattern-library/demo/
       - run: mv localhost:8000/django-pattern-library/demo site
       # Demo render_patterns.
-      - run: poetry run django-admin render_patterns --settings=tests.settings.production --pythonpath=. --wrap-fragments --output=site/dpl-rendered-patterns 2>&1 >/dev/null | tee dpl-list.txt
+      - run: uv run django-admin render_patterns --settings=tests.settings.production --pythonpath=. --wrap-fragments --output=site/dpl-rendered-patterns 2>&1 >/dev/null | tee dpl-list.txt
       # Create an archive of render_patterns output so the build artifacts can be inspected easily.
       - run: mv dpl-list.txt site/dpl-rendered-patterns && tar -czvf site/dpl-rendered-patterns.tar.gz site/dpl-rendered-patterns
       # Package build, incl. publishing an experimental pre-release via GitHub Pages for builds on `main`.
-      - run: cat pyproject.toml | awk '{sub(/^version = .+/,"version = \"0.0.0.dev\"")}1' > pyproject.toml.tmp && mv pyproject.toml.tmp pyproject.toml
-      - run: poetry build
+      - run: uv version --frozen 0.0.0.dev0
+      - run: uv build
       - run: mv dist site
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
