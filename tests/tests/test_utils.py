@@ -80,6 +80,25 @@ class TestGetTemplateDirs(SimpleTestCase):
     @override_settings(
         TEMPLATES=[
             {
+                "BACKEND": "django.template.backends.django.DjangoTemplates",
+                "DIRS": [os.path.join(settings.BASE_DIR, "templates")],
+                "APP_DIRS": True,
+            },
+        ]
+    )
+    def test_get_template_dirs_deduplicates_dirs_and_app_dirs(self):
+        self.assertListEqual(
+            self.get_relative_template_dirs(),
+            [
+                "dpl/tests/templates",
+                "django/contrib/auth/templates",
+                "dpl/pattern_library/templates",
+            ],
+        )
+
+    @override_settings(
+        TEMPLATES=[
+            {
                 "BACKEND": "django.template.backends.jinja2.Jinja2",
                 "APP_DIRS": True,
                 "OPTIONS": {
