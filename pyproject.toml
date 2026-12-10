@@ -35,7 +35,7 @@ documentation = "https://torchbox.github.io/django-pattern-library/"
 [dependency-groups]
 test = ["beautifulsoup4", "coverage", "hypothesis", "jinja2"]
 dev = [
-  {include-group = "test"}, "import-linter>=2.17", "prek", "ruff", "ty>=1.4",
+  {include-group = "test"}, "import-linter>=2.17", "prek", "ruff", "ty>=1.4", "zizmor>=1.33.1",
   "mkdocs>=1.6.1", "mkdocs-material>=9", "pymdown-extensions",
   "mkdocs-git-revision-date-plugin", "mkdocs-redirects", "mkdocs-llmstxt-md",
 ]

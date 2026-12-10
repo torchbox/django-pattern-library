@@ -34,6 +34,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: github/codeql-action/init@v4.39.5
         with:
           languages: ${{ matrix.language }}
