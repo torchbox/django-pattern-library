@@ -66,5 +66,14 @@ section-order = ["future", "standard-library", "django", "third-party", "first-p
 [tool.ruff.lint.isort.sections]
 django = ["django"]
 
+[tool.ty.src]
+include = ["pattern_library"]
+
+[tool.ty.rules]
+disjoint-cast = "error"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
+
 [tool.coverage.run]
 source = ["pattern_library"]

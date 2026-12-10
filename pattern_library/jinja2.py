@@ -2,7 +2,9 @@ from contextvars import ContextVar
 from copy import copy
 from functools import lru_cache
 
-active_render = ContextVar("pattern_library_jinja_render", default=None)
+active_render: ContextVar[tuple[object | None, list[str]] | None] = ContextVar(
+    "pattern_library_jinja_render", default=None
+)
 
 
 class AncestryLoader:

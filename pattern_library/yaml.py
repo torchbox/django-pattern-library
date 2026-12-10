@@ -44,26 +44,18 @@ def register_yaml_tag(
     Register the given function as a custom (local) YAML tag under the given name.
     """
 
-    # This set of if statements is fairly complex so we can support a variety
-    # of ways to call the decorator:
-
-    # @register_yaml_tag()
-    if fn is None and name is None:  # @register_yaml_tag()
-        return partial(register_yaml_tag, name=None)
-
-    # @register_yaml_tag(name="asdf")
-    elif fn is None and name is not None:
+    if fn is None:
         return partial(register_yaml_tag, name=name)
-
-    # @register_yaml_tag("asdf")
-    elif isinstance(fn, str) and name is None:
+    if isinstance(fn, str):
+        if name is not None:
+            raise TypeError("Supply the YAML tag name only once")
         return partial(register_yaml_tag, name=fn)
 
-    # @register_yaml_tag
-    elif fn is not None and name is None:
-        return register_yaml_tag(fn, name=fn.__name__)
-
-    # At this point, both `fn` and `name` are defined
+    if name is None:
+        function_name = getattr(fn, "__name__", None)
+        if not isinstance(function_name, str):
+            raise TypeError("Supply a YAML tag name for a callable without __name__")
+        name = function_name
     PatternLibraryLoader.add_constructor(f"!{name}", _yaml_tag_constructor(fn))
     return fn
 

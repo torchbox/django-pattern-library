@@ -4,7 +4,7 @@ import typing
 import warnings
 
 import django
-from django.template.library import SimpleNode
+from django.template.library import Library, SimpleNode
 
 from pattern_library.utils import (
     INCLUDED_TAG_OVERRIDES,
@@ -29,7 +29,7 @@ def _get_tag_config(context, origin, tag_name, arguments):
 
 
 def override_tag(
-    register: django.template.Library,
+    register: Library,
     name: str,
     default_html: typing.Optional[typing.Any] = UNSPECIFIED,
 ):
@@ -132,7 +132,7 @@ def override_tag(
 
 # have to export the original jinja visit Extends
 # in the case jinja tags are being overriden
-jinja_visit_Extends = None
+jinja_visit_Extends: typing.Callable | None = None
 
 
 def override_jinja_tags():
