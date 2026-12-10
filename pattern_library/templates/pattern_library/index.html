@@ -20,9 +20,9 @@
                 </h3>
                 {% pattern_library_viewports as viewports %}
                 {% for label, preset in viewports %}
-                <button class="button button--resize js-resize-iframe" data-resize="{{ preset.width|unlocalize }}px" aria-pressed="false">{{ label }}</button>
+                <button class="button button--resize js-resize-iframe" data-resize="{{ preset.width|unlocalize }}px" title="{{ preset.width }} pixels wide" aria-pressed="false">{{ label }}</button>
                 {% endfor %}
-                <button class="button button--resize js-resize-iframe is-active" data-resize="100%" aria-pressed="true">Full</button>
+                <button class="button button--resize js-resize-iframe is-active" data-resize="100%" title="Use the full available width" aria-pressed="true">Full</button>
             </div>
         </div>
 

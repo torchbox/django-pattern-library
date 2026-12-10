@@ -94,6 +94,7 @@ test('iframe reports its viewport after keyboard and free resizing', async ({
     await expect(preview).toHaveCSS('resize', 'both');
 
     const medium = page.getByRole('button', { name: 'M', exact: true });
+    await expect(medium).toHaveAccessibleDescription('768 pixels wide');
     await medium.focus();
     await page.keyboard.press('Enter');
     await expect(medium).toHaveAttribute('aria-pressed', 'true');
