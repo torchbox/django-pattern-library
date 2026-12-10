@@ -19,6 +19,7 @@ urlpatterns = [
         views.RenderPatternView.as_view(),
         name="render_pattern",
     ),
+    path("api/v1/patterns", views.pattern_list_api, name="pattern_list_api"),
     # API rendering
     path("api/v1/render-pattern", views.render_pattern_api, name="render_pattern_api"),
 ]
