@@ -2,7 +2,6 @@
 name = "django-pattern-library"
 version = "1.6.0"
 description = "A module for Django that allows to build pattern libraries for your projects."
-authors = [{name = "Thibaud Colas", email = "thibaud.colas@torchbox.com"}]
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 readme = "README.md"
