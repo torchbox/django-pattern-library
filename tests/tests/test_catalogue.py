@@ -1,3 +1,5 @@
+from xml.etree import ElementTree
+
 from django.test import SimpleTestCase, override_settings
 from django.urls import include, path, reverse
 
@@ -58,4 +60,37 @@ class PatternListTests(SimpleTestCase):
         url = reverse("first:pattern_list_api")
         self.assertEqual(self.client.get(url).json(), {"groups": [], "patterns": []})
         self.assertEqual(self.client.head(url).status_code, 200)
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+
+@override_settings(ROOT_URLCONF=__name__)
+class SitemapTests(SimpleTestCase):
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+
+    @override_settings(ALLOWED_HOSTS=["design.example.org"])
+    def test_absolute_render_urls_for_both_engines_in_this_mount(self):
+        response = self.client.get(
+            reverse("design:sitemap"), secure=True, HTTP_HOST="design.example.org"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/xml")
+        root = ElementTree.fromstring(response.content)
+        self.assertEqual(
+            root.tag, "{http://www.sitemaps.org/schemas/sitemap/0.9}urlset"
+        )
+        locations = [loc.text for loc in root.findall("s:url/s:loc", self.ns)]
+        prefix = "https://design.example.org/design/render-pattern/"
+        self.assertIn(prefix + "patterns/molecules/button/button.html", locations)
+        self.assertIn(
+            prefix + "patterns_jinja/components/button/button.html", locations
+        )
+        self.assertTrue(all(location.startswith(prefix) for location in locations))
+        self.assertEqual(len(locations), len(set(locations)))
+
+    @override_settings(PATTERN_LIBRARY={"SECTIONS": []})
+    def test_empty_and_method_handling(self):
+        url = reverse("first:sitemap")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(ElementTree.fromstring(response.content)), [])
         self.assertEqual(self.client.post(url).status_code, 405)
