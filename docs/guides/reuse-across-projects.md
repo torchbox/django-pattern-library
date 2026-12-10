@@ -14,5 +14,4 @@ As part of your pattern library’s build process, make sure that the static fil
 
 ## Useful resources
 
-- Django’s official [How to write reusable apps](https://docs.djangoproject.com/en/3.1/intro/reusable-apps/)
-- InVision’s [Guide to Design Systems](https://www.invisionapp.com/inside-design/guide-to-design-systems/)
+- Django’s official [How to write reusable apps](https://docs.djangoproject.com/en/stable/intro/reusable-apps/)
