@@ -6,10 +6,26 @@ import warnings
 import django
 from django.template.library import SimpleNode
 
-from pattern_library.utils import is_pattern_library_context, render_pattern
+from pattern_library.utils import (
+    INCLUDED_TAG_OVERRIDES,
+    is_pattern_library_context,
+    render_pattern,
+)
 
 logger = logging.getLogger(__name__)
 UNSPECIFIED = object()
+
+
+def _get_tag_config(context, origin, tag_name, arguments):
+    overrides = context.get("__pattern_library_tag_overrides", {}).get(tag_name, {})
+    if arguments in overrides:
+        return overrides[arguments]
+
+    # An included template's defaults apply only to tags in that template.
+    included_name, included_tags = context.get(INCLUDED_TAG_OVERRIDES, (None, {}))
+    if included_name == getattr(origin, "template_name", None):
+        return included_tags.get(tag_name, {}).get(arguments)
+    return None
 
 
 def override_tag(
@@ -33,20 +49,15 @@ def override_tag(
                 tag_overridden = False
                 result = ""
 
-                # Get overridden tag config.
-                tag_overrides = context.get("__pattern_library_tag_overrides", {})
-
                 # Extract values for lookup from the token
                 bits = token.split_contents()
                 tag_name = bits[0]
                 arguments = " ".join(bits[1:]).strip()
 
-                # Get config for a specific tag
-                tag_config = tag_overrides.get(tag_name, {})
+                tag_config = _get_tag_config(
+                    context, parser.origin, tag_name, arguments
+                )
                 if tag_config:
-                    # Get config for specific arguments
-                    tag_config = tag_config.get(arguments, {})
-
                     if "raw" in tag_config:
                         # Return raw data (it can be string or a structure), if defined
                         result = tag_config["raw"]
