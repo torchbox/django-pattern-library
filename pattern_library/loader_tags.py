@@ -61,7 +61,7 @@ class IncludeNode(DjangoIncludeNode):
     def render(self, context):
         if is_pattern_library_context(context):
             template = self.template.resolve(context)
-            pattern_context = get_pattern_context(template)
+            pattern_context = get_pattern_context(template, for_include=True)
             extra_context = {
                 name: var.resolve(context) for name, var in self.extra_context.items()
             }

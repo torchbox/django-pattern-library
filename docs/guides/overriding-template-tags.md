@@ -9,6 +9,8 @@ We can also override other template tags in YAML files. The override process has
 1. Override your template tag with a mock implementation
 2. Define fake result for your tag in a YAML file
 
+When a Django template is included, its own YAML tag overrides apply to tags in that template. A matching override from the rendering pattern takes precedence when the include shares its context.
+
 !!! warning "No Jinja support"
 
     Overriding arbitrary template tags or functions is currently unsupported for Jinja templates.

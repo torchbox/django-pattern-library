@@ -23,6 +23,8 @@ from pattern_library.exceptions import TemplateIsNotPattern
 from pattern_library.jinja2 import render_with_ancestors
 from pattern_library.yaml import PatternLibraryLoader
 
+INCLUDED_TAG_OVERRIDES = "__pattern_library_included_tag_overrides"
+
 
 def path_to_section():
     section_config = get_sections()
@@ -130,11 +132,14 @@ def mark_context_strings_safe(value, parent=None, subscript=None):
         parent[subscript] = mark_safe(value)
 
 
-def get_pattern_context(template_name):
+def get_pattern_context(template_name, *, for_include=False):
     config = get_pattern_config(template_name)
     context = config.get("context", {})
 
     mark_context_strings_safe(context)
+    if for_include:
+        context[get_pattern_context_var_name()] = True
+        context[INCLUDED_TAG_OVERRIDES] = (template_name, config.get("tags") or {})
 
     return context
 
@@ -163,7 +168,7 @@ def render_pattern(
         config = get_pattern_config(template_name)
 
     context = config.get("context", {})
-    tags = config.get("tags", {})
+    tags = config.get("tags") or {}
     mark_context_strings_safe(context)
     context[get_pattern_context_var_name()] = True
     context["__pattern_library_tag_overrides"] = tags
