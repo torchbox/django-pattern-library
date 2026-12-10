@@ -17,14 +17,14 @@ UNSPECIFIED = object()
 
 
 def _get_tag_config(context, origin, tag_name, arguments):
-    overrides = context.get("__pattern_library_tag_overrides", {}).get(tag_name, {})
+    overrides = context.get("__pattern_library_tag_overrides", {}).get(tag_name) or {}
     if arguments in overrides:
         return overrides[arguments]
 
     # An included template's defaults apply only to tags in that template.
     included_name, included_tags = context.get(INCLUDED_TAG_OVERRIDES, (None, {}))
     if included_name == getattr(origin, "template_name", None):
-        return included_tags.get(tag_name, {}).get(arguments)
+        return (included_tags.get(tag_name) or {}).get(arguments)
     return None
 
 

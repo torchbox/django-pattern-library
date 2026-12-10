@@ -78,6 +78,9 @@ class TagsTestCase(SimpleTestCase):
                             "patterns/atoms/layout.html": "{% load test_tags %}{% pageurl button %}",
                             "patterns/atoms/button.html": "<button>{{ label }}</button>",
                             "patterns/atoms/button.yaml": "context:\n  label: Yes!",
+                            "patterns/atoms/default.html": "{% load test_tags %}{% default_html_tag %}",
+                            "patterns/atoms/default.yaml": "tags:\n  default_html_tag:",
+                            "patterns/atoms/includes_default.html": '{% include "patterns/atoms/default.html" %}',
                         },
                     )
                 ],
@@ -92,6 +95,19 @@ class IncludedTagOverridesTestCase(SimpleTestCase):
             with self.subTest(name=name):
                 output = render_pattern(None, f"patterns/atoms/{name}.html")
                 self.assertEqual(output, expected)
+
+    def test_null_tag_section_uses_registered_default(self):
+        for name in ("default", "includes_default"):
+            with self.subTest(name=name):
+                output = render_pattern(None, f"patterns/atoms/{name}.html")
+                self.assertEqual(output, "https://potato.com")
+
+    def test_null_parent_tag_section_keeps_included_override(self):
+        config = {"tags": {"pageurl": None}}
+        self.assertEqual(
+            render_pattern(None, "patterns/atoms/page.html", config=config),
+            "<button>Yes!</button>" * 2,
+        )
 
     def test_parent_override_for_other_arguments_keeps_child_default(self):
         config = {"tags": {"pageurl": {"other": {"raw": "parent"}}}}
