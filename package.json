@@ -8,7 +8,8 @@
     "start": "vite build --watch --mode development",
     "build": "vite build",
     "test:browser": "playwright test",
-    "lint": "pnpm lint:format && pnpm lint:css",
+    "lint": "pnpm lint:format && pnpm lint:css && pnpm typecheck",
+    "typecheck": "tsc --noEmit",
     "lint:format": "biome format .",
     "lint:css": "stylelint --report-needless-disables --report-unscoped-disables 'pattern_library/static/pattern_library/src/scss/'",
     "format": "biome format --write ."
@@ -20,6 +21,7 @@
     "sass": "^1.86.3",
     "stylelint": "^17.4.0",
     "stylelint-config-torchbox": "^5.0.0",
+    "typescript": "^7.0.2",
     "vite": "^8.0.0"
   },
   "dependencies": {
