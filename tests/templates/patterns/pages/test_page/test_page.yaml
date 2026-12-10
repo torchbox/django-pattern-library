@@ -1,5 +1,6 @@
 context:
   page:
+    title: Test page
     body: >
       <p>
           Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod

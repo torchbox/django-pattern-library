@@ -51,6 +51,7 @@ html {
 }
 .accordion__title {
     margin-bottom: 0;
+    font-size: 1.17em;
     line-height: 30px;
 }
 .accordion__title-inner {
@@ -70,6 +71,10 @@ html {
     line-height: 1.25;
     max-width: 768px;
     padding-bottom: 5px;
+}
+
+.search-result__title {
+    font-size: 1em;
 }
 
 .field {
