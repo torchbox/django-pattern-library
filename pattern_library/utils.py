@@ -197,7 +197,7 @@ def get_renderer():
 
 class TemplateRenderer:
     @classmethod
-    def get_pattern_templates(cls):
+    def get_pattern_templates(cls, *, on_error=None):
         templates = base_dict()
         template_dirs = get_template_dirs()
 
@@ -220,18 +220,20 @@ class TemplateRenderer:
                     pattern_path = os.path.relpath(pattern_path, lookup_dir)
 
                     if is_pattern(pattern_path):
-                        template = get_template(pattern_path)
-                        pattern_config = get_pattern_config(pattern_path)
-                        pattern_name = pattern_config.get("name")
+                        try:
+                            template = get_template(pattern_path)
+                            pattern_config = get_pattern_config(pattern_path)
+                            pattern_name = pattern_config.get("name")
+                        except Exception as error:
+                            if on_error is None:
+                                raise
+                            on_error(pattern_path, error)
+                            continue
                         pattern_filename = os.path.relpath(
                             template.origin.template_name,
                             base_path,
                         )
-                        if pattern_name:
-                            template.pattern_name = pattern_name
-                        else:
-                            template.pattern_name = pattern_filename
-
+                        template.pattern_name = pattern_name or pattern_filename
                         template.pattern_filename = pattern_filename
 
                         found_templates.append(template)

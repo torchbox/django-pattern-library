@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
 from bs4 import BeautifulSoup
@@ -104,6 +105,48 @@ class RenderPatternsFileSystemTests(SimpleTestCase):
 
     def tearDown(self):
         shutil.rmtree(self.output)
+
+    def test_continues_after_discovery_and_render_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            patterns = root / "items"
+            patterns.mkdir()
+            (patterns / "broken.html").write_text("{% invalid_tag %}")
+            (patterns / "missing.html").write_text('{% include "unavailable.html" %}')
+            (patterns / "working.html").write_text("Successful pattern")
+            with self.settings(
+                PATTERN_LIBRARY={"SECTIONS": [("examples", ["items"])]},
+                TEMPLATES=[
+                    {
+                        "BACKEND": "django.template.backends.django.DjangoTemplates",
+                        "DIRS": [root],
+                    }
+                ],
+            ):
+                for dry_run in [True, False]:
+                    with self.subTest(dry_run=dry_run):
+                        errors = io.StringIO()
+                        with self.assertRaisesMessage(CommandError, "2 pattern(s)"):
+                            call_command(
+                                "render_patterns",
+                                output=self.output,
+                                dry_run=dry_run,
+                                verbosity=0,
+                                stderr=errors,
+                            )
+                        self.assertIn(
+                            "items/broken.html: TemplateSyntaxError", errors.getvalue()
+                        )
+                        self.assertIn(
+                            "items/missing.html: TemplateDoesNotExist",
+                            errors.getvalue(),
+                        )
+                        target = Path(self.output) / "examples" / "working.html"
+                        self.assertFalse(target.with_name("missing.html").exists())
+                        if dry_run:
+                            self.assertFalse(target.exists())
+                        else:
+                            self.assertEqual(target.read_text(), "Successful pattern")
 
     def test_uses_output(self):
         stdout = io.StringIO()

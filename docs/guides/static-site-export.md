@@ -13,6 +13,11 @@ The [`render_patterns` command](../reference/api.md#render_patterns) command can
 ./manage.py render_patterns --output dpl-rendered-patterns
 ```
 
+If a template fails to load or render, the command reports its name and error on stderr,
+continues processing the other patterns, and exits with a nonzero status at the end.
+The same behavior applies with `--dry-run`. Successfully rendered files remain in
+the output directory.
+
 This command will create a new folder, with a structure matching that of your templates:
 
 ```txt

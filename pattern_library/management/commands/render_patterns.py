@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.template.loader import render_to_string
 from django.test.client import RequestFactory
 from django.utils.safestring import mark_safe
@@ -41,7 +41,8 @@ class Command(BaseCommand):
         self.output_dir = options["output_dir"]
 
         renderer = get_renderer()
-        templates = renderer.get_pattern_templates()
+        self.failure_count = 0
+        templates = renderer.get_pattern_templates(on_error=self.report_failure)
 
         factory = RequestFactory()
         request = factory.get("/")
@@ -64,6 +65,12 @@ class Command(BaseCommand):
             parent_dir.mkdir(exist_ok=True)
 
         self.render_group(request, parent_dir, templates)
+        if self.failure_count:
+            raise CommandError(f"Failed to render {self.failure_count} pattern(s).")
+
+    def report_failure(self, template_name, error):
+        self.failure_count += 1
+        self.stderr.write(f"{template_name}: {type(error).__name__}: {error}")
 
     def render_group(self, request, parent_dir: Path, pattern_templates):
         for template in pattern_templates["templates_stored"]:
@@ -73,9 +80,13 @@ class Command(BaseCommand):
                 self.stderr.write(template.origin.template_name)
 
             render_path = parent_dir.joinpath(template.pattern_filename)
-            rendered_pattern = self.render_pattern(
-                request, template.origin.template_name
-            )
+            try:
+                rendered_pattern = self.render_pattern(
+                    request, template.origin.template_name
+                )
+            except Exception as error:
+                self.report_failure(template.origin.template_name, error)
+                continue
 
             if self.dry_run:
                 if self.verbosity >= 2:
