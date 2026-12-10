@@ -21,3 +21,42 @@ The response will be the pattern’s rendered HTML:
 ```
 
 Note compared to iframe rendering, this API always renders the pattern’s HTML standalone, never within a base template.
+
+## List available patterns
+
+Send a GET request to `api/v1/patterns` under your pattern library URL prefix.
+The response contains the same groups, display names and ordering as the navigation.
+Each group contains its own `groups` and `patterns` arrays. A pattern’s
+`template_name` is its identifier for the rendering API. The `url` and
+`render_url` paths open its UI and rendered preview respectively.
+
+For example, a library mounted at `/design/` with one nested pattern returns:
+
+```json
+{
+  "groups": [
+    {
+      "name": "Components",
+      "groups": [
+        {
+          "name": "buttons",
+          "groups": [],
+          "patterns": [
+            {
+              "template_name": "patterns/components/buttons/primary.html",
+              "name": "Primary button",
+              "url": "/design/pattern/patterns/components/buttons/primary.html",
+              "render_url": "/design/render-pattern/patterns/components/buttons/primary.html"
+            }
+          ]
+        }
+      ],
+      "patterns": []
+    }
+  ],
+  "patterns": []
+}
+```
+
+An empty library returns two empty arrays. Apply your project's access restrictions
+to the entire pattern library URL prefix, including the listing and rendering endpoints.

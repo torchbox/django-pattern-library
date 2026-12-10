@@ -1,12 +1,14 @@
 import json
 
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import get_template
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_safe
 from django.views.generic.base import TemplateView
 
 from pattern_library import get_base_template_names, get_pattern_base_template_name
@@ -113,3 +115,30 @@ def render_pattern_api(request):
         raise Http404 from exc
 
     return HttpResponse(rendered_pattern)
+
+
+def _pattern_group_listing(group, namespace):
+    patterns = []
+    for template in group["templates_stored"]:
+        name = template.origin.template_name
+        patterns.append(
+            {
+                "template_name": name,
+                "name": str(template.pattern_name),
+                "url": reverse(f"{namespace}:display_pattern", args=[name]),
+                "render_url": reverse(f"{namespace}:render_pattern", args=[name]),
+            }
+        )
+    return {
+        "groups": [
+            {"name": name, **_pattern_group_listing(child, namespace)}
+            for name, child in group["template_groups"].items()
+        ],
+        "patterns": patterns,
+    }
+
+
+@require_safe
+def pattern_list_api(request):
+    tree = get_renderer().get_pattern_templates()
+    return JsonResponse(_pattern_group_listing(tree, request.resolver_match.namespace))
