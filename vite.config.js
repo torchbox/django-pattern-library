@@ -3,8 +3,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     base: './',
     build: {
-        // Vite 8's baseline with the project's Safari and iOS 14 minimum.
-        target: ['chrome111', 'edge111', 'firefox114', 'safari14', 'ios14'],
+        target: ['chrome111', 'edge111', 'firefox153', 'safari26.6', 'ios26.6'],
         outDir: 'pattern_library/static/pattern_library/dist',
         emptyOutDir: true,
         lib: {
