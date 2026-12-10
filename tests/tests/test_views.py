@@ -1,11 +1,22 @@
+from importlib import import_module, reload
+
 from django.test import SimpleTestCase
 
 from bs4 import BeautifulSoup
+
+from pattern_library.context_modifiers import registry
 
 from .utils import reverse
 
 
 class ViewsTestCase(SimpleTestCase):
+    def setUp(self):
+        registry.clear()
+        registry.searched_for_modifiers = False
+        # Discovery alone cannot re-register an already imported module.
+        reload(import_module("tests.pattern_contexts"))
+        registry.search_for_modifiers()
+
     def test_index(self):
         response = self.client.get(reverse("pattern_library:index"))
         self.assertEqual(response.status_code, 200)
