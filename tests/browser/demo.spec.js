@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { nextControl } from './keyboard.js';
+
 const wcagTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const djangoPage = 'patterns/pages/test_page/test_page.html';
 const jinjaPage = 'patterns_jinja/pages/test_page/test_page.html';
@@ -19,6 +21,7 @@ test('library shell passes accessibility checks', async ({ page }) => {
 
 test('keyboard search opens a pattern and its configuration', async ({
     page,
+    browserName,
 }) => {
     await page.goto('./');
     const name = 'Pretty name for test molecule';
@@ -27,7 +30,7 @@ test('keyboard search opens a pattern and its configuration', async ({
     });
     await search.fill(name);
     await search.press('Enter');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextControl(browserName));
     await expect(page.locator(':focus')).toHaveText(name);
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(name);
