@@ -39,7 +39,7 @@ for (const template of [
             'href',
             '#close',
         );
-        await expect(iframe).toHaveCSS('resize', 'both');
+        await expect(page.locator('body')).toHaveCSS('display', 'grid');
         await page.getByRole('button', { name: 'M', exact: true }).click();
         await expect(iframe).toHaveCSS('width', '768px');
         for (const frame of page.frames()) {
