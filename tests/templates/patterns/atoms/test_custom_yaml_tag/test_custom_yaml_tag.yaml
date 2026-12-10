@@ -1,0 +1,4 @@
+name: Custom YAML tag
+
+context:
+  yaml_form: !example_form

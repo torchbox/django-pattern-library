@@ -1,8 +1,14 @@
 from django.core.paginator import Paginator
 
 from pattern_library import register_context_modifier
+from pattern_library.yaml import register_yaml_tag
 
 from .forms import ExampleForm
+
+
+@register_yaml_tag
+def example_form():
+    return ExampleForm()
 
 
 @register_context_modifier
