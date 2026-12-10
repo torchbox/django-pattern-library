@@ -414,6 +414,11 @@ dev = [
     { name = "pymdown-extensions", version = "13.1.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11.5'" },
     { name = "ruff" },
 ]
+test = [
+    { name = "beautifulsoup4" },
+    { name = "coverage" },
+    { name = "jinja2" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -435,6 +440,11 @@ dev = [
     { name = "prek" },
     { name = "pymdown-extensions" },
     { name = "ruff" },
+]
+test = [
+    { name = "beautifulsoup4" },
+    { name = "coverage" },
+    { name = "jinja2" },
 ]
 
 [[package]]
