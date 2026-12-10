@@ -41,7 +41,7 @@ We could create another template next to it called `quote_block_example.html`,
 
 ```django
 <div class="pattern-library bg bg--light">
-    {% include "patterns/components/quote_block/quote_block.html" with attribution=attribution quote=quote %}
+    {% include "patterns/molecules/quote_block/quote_block.html" with attribution=attribution quote=quote %}
 </div>
 ```
 
