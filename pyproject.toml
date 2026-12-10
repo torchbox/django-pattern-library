@@ -49,6 +49,26 @@ module-name = "pattern_library"
 module-root = ""
 source-exclude = ["pattern_library/static/pattern_library/src/**"]
 
+[tool.importlinter]
+root_packages = ["pattern_library", "tests"]
+
+[[tool.importlinter.contracts]]
+name = "The installed app does not depend on test fixtures"
+type = "forbidden"
+source_modules = ["pattern_library"]
+forbidden_modules = ["tests"]
+
+[[tool.importlinter.contracts]]
+name = "Rendering and configuration are independent of HTTP and CLI entry points"
+type = "forbidden"
+source_modules = [
+  "pattern_library.utils",
+  "pattern_library.context_modifiers",
+  "pattern_library.yaml",
+  "pattern_library.jinja2",
+]
+forbidden_modules = ["pattern_library.views", "pattern_library.urls", "pattern_library.management"]
+
 [tool.ruff]
 extend-exclude = ["local", "*.md"]
 line-length = 88
