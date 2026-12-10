@@ -154,7 +154,11 @@ class RenderPatternsFileSystemTests(SimpleTestCase):
                                 "symbol", id="close"
                             )
                         )
-                        self.assertIsNotNone(preview.find_next_sibling("script"))
+                        self.assertTrue(
+                            preview.find_next_sibling("script")["src"].endswith(
+                                "/sprite-preview.js"
+                            )
+                        )
 
     def test_outputs_html(self):
         stdout = io.StringIO()

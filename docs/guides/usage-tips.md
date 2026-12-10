@@ -29,6 +29,12 @@ You can use the pattern library’s iframe view directly to test the component w
 
 A pattern library can also help with [automated tests](../guides/automated-tests.md).
 
+## Content Security Policy
+
+The library's default templates load scripts, styles and the favicon through Django static files. With same-origin static files and previews, the shell works with `Content-Security-Policy: default-src 'self'`. The bundled scripts resize the iframe by setting its width property. [How CSP handles individual style properties](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src-attr#violation_cases).
+
+Include the appropriate origins in your policy if your own templates, Markdown, or project styles load additional resources. If your project sets `frame-ancestors`, allow the library's origin on preview responses so the browser can display them inside the shell.
+
 ## Iterate on components
 
 ### Back-end first
