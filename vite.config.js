@@ -7,7 +7,7 @@ export default defineConfig({
         outDir: 'pattern_library/static/pattern_library/dist',
         emptyOutDir: true,
         lib: {
-            entry: 'pattern_library/static/pattern_library/src/js/app.js',
+            entry: 'pattern_library/static/pattern_library/src/ts/app.ts',
             formats: ['iife'],
             name: 'PatternLibrary',
             fileName: () => 'bundle.js',

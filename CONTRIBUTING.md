@@ -57,7 +57,7 @@ second terminal when editing frontend assets. Vite writes `bundle.js` and `bundl
 
 - `just test` runs the Django suite, including Hypothesis properties, and a dry run of the static pattern export.
 - `just format` applies Biome to web sources and Ruff to Python. Django templates retain their hand-written formatting.
-- `just lint` runs Ruff, ty, Import Linter, Biome and Stylelint. The prek hooks run formatting and lint checks for changed files.
+- `just lint` runs Ruff, ty, Import Linter, Biome, Stylelint and TypeScript. The prek hooks run formatting and lint checks for changed files.
 - `just test-browser` builds the assets and runs the Playwright interaction and axe accessibility tests against a local Django server. Install Chromium once as described below.
 - `just docs` builds the MkDocs site in strict mode. Use `uv run mkdocs serve` to preview changes on port 8001.
 
@@ -87,7 +87,7 @@ Choose the entry point that exposes the behavior to a project using the library.
 | Context, tag overrides or template inheritance | Render a small fixture with a sidecar YAML file. For changes shared by the two engines, exercise both Django Templates and Jinja. Render a second pattern with different values in the same process to catch configuration leaking between renders. |
 | Discovery, sorting or URL generation           | Use `tests/tests/test_sections.py` or `test_views.py` to check the resulting tree, display names and links. For separator changes, check the same fixture on Windows and POSIX, including the subgroup names in the export.                         |
 | Static export                                  | Exercise `render_patterns` through `call_command`. Use a temporary output directory and inspect the resulting files. For failure handling, check stderr, the exit status and what happened to the other patterns in the batch.                      |
-| JavaScript, CSS or navigation                  | Build the assets and serve the test app. Exercise the interaction in the library shell and check the result in the iframe where applicable. The Django test client checks response markup without executing the JavaScript.                         |
+| TypeScript, CSS or navigation                  | Build the assets and serve the test app. Exercise the interaction in the library shell and check the result in the iframe where applicable. The Django test client checks response markup without executing the JavaScript.                         |
 | Settings or a documented recipe                | Exercise the default and one configured example in the test app. Copy the documented example into a consuming view or template and run `just docs` for links and navigation.                                                                        |
 
 While iterating, Django accepts a dotted module, test class or method. For example, from the repository root run:
@@ -114,6 +114,8 @@ just test-browser
 The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain traces under `test-results/`. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
 
 ### Type and import checks
+
+The library’s browser code lives in `pattern_library/static/pattern_library/src/ts/`. Run `pnpm typecheck` to check it in strict mode, or `pnpm typecheck --watch` while editing. Vite handles bundling separately.
 
 Run `uv run ty check --error-on-warning` to check the installed library's Python source. Check a single changed module during development with `uv run ty check pattern_library/context_modifiers.py`. When Django and Jinja return dynamic values, narrow the type at the point where the code knows what it received. For a public decorator, preserve the callable signature through registration and exercise its supported calling forms in a runtime test.
 

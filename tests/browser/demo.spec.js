@@ -39,6 +39,27 @@ test('keyboard search opens a pattern and its configuration', async ({
     await expect(page.locator('code.yaml')).toContainText(name);
 });
 
+test('search preserves the text and destination of a pattern link', async ({
+    page,
+}) => {
+    await page.goto('./');
+    const name = 'Example <button> & label';
+    const source = page.locator('a.list__item-link').first();
+    const href = await source.getAttribute('href');
+    await source.evaluate((link, label) => {
+        link.textContent = label;
+    }, name);
+
+    const search = page.getByRole('textbox', {
+        name: 'Search pattern library',
+    });
+    await search.fill('<button>');
+    await search.press('Enter');
+    const result = page.getByRole('link', { name, exact: true });
+    await expect(result).toBeVisible();
+    expect(await result.evaluate((link) => link.pathname)).toBe(href);
+});
+
 for (const [template, title] of [
     [djangoPage, 'Test page'],
     [jinjaPage, 'Jinja test page'],
