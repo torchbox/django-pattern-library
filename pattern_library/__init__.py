@@ -35,6 +35,7 @@ DEFAULT_SETTINGS = {
         ("templates", ["patterns/templates"]),
         ("pages", ["patterns/pages"]),
     ),
+    "VIEWPORTS": {"S": {"width": 320}, "M": {"width": 768}, "L": {"width": 1024}},
     "CUSTOM_CSS": None,
     "SITE_TITLE": "Django Pattern Library",
 }

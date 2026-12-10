@@ -1,4 +1,5 @@
 {% extends 'pattern_library/base.html' %}
+{% load l10n pattern_library_tags %}
 
 {% block content %}
     <section>
@@ -17,10 +18,11 @@
                     <span class="sr-only">Window sizes</span>
                     <span class="js-iframe-size"></span>
                 </h3>
-                <button class="button button--resize js-resize-iframe" data-resize="320">S</button>
-                <button class="button button--resize js-resize-iframe" data-resize="768">M</button>
-                <button class="button button--resize js-resize-iframe" data-resize="1024">L</button>
-                <button class="button button--resize js-resize-iframe is-active" data-resize="100">Full</button>
+                {% pattern_library_viewports as viewports %}
+                {% for label, preset in viewports %}
+                <button class="button button--resize js-resize-iframe" data-resize="{{ preset.width|unlocalize }}px" aria-pressed="false">{{ label }}</button>
+                {% endfor %}
+                <button class="button button--resize js-resize-iframe is-active" data-resize="100%" aria-pressed="true">Full</button>
             </div>
         </div>
 

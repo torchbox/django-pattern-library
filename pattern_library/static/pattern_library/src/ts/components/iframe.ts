@@ -8,8 +8,10 @@ export function resizeIframe() {
         '.js-resize-iframe[data-resize]',
     );
     function presetWidth(button: HTMLButtonElement) {
-        const width = button.dataset.resize;
-        return width === '100' ? '100%' : `${width}px`;
+        const width = button.dataset.resize ?? '';
+        // Older project templates use unitless widths and 100 for Full.
+        if (width === '100') return '100%';
+        return /^\d+$/.test(width) ? `${width}px` : width;
     }
 
     // Observe the element so the readout survives navigation within its frame.

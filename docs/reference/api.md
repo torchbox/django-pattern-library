@@ -74,6 +74,18 @@ PATTERN_LIBRARY = {
 }
 ```
 
+### `VIEWPORTS`
+
+Set the preview widths in pixels. Presets appear in the order given. The defaults are S (320), M (768) and L (1024).
+
+```python
+PATTERN_LIBRARY = {
+    "VIEWPORTS": {"Phone": {"width": 375}, "Tablet": {"width": 820}},
+}
+```
+
+Each label must be a non-empty string and each width a positive integer. The library adds a **Full** button after the presets to restore the available width. Its label is reserved. Set `"VIEWPORTS": {}` to show only **Full**.
+
 ### `SITE_TITLE`
 
 Sets the pattern library’s page title and header text. Defaults to `"Django Pattern Library"`.
