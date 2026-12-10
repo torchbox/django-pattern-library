@@ -206,18 +206,39 @@ def add_total(context, request):
 
 ## Extending the YAML syntax
 
-You can also take advantage of YAML's local tags in order to insert full-fledged Python objects into your mocked contexts.
+You can also take advantage of [YAML's local tags](https://yaml.org/spec/1.2.2/#tags) in order to insert full-fledged Python objects into your mocked contexts.
 
-To do so, decorate a function that returns the object you want with `@register_yaml_tag` like so:
+To do so, decorate a function that returns the object you want with `@register_yaml_tag` in one of your apps' `pattern_contexts.py` modules. Pattern library imports these modules automatically before parsing pattern YAML files.
+
+For example, a custom tag can return a Django `Form` instance:
 
 ```python
 # myproject/core/pattern_contexts.py
 
+from django import forms
+
+from pattern_library.yaml import register_yaml_tag
+
+@register_yaml_tag
+def example_form():
+    return forms.Form()
+```
+
+Once the custom YAML tag is registered, you can use the function's name with an `!` prefix:
+
+```yaml
+context:
+  form: !example_form
+```
+
+Custom tags can also return application-specific objects. For example, a Wagtail project could return a random image:
+
+```python
 from pattern_library.yaml import register_yaml_tag
 from wagtail.images import get_image_model
 
 @register_yaml_tag
-def testimage():
+def test_image():
     """
     Return a random Image instance.
     """
@@ -225,15 +246,13 @@ def testimage():
     return Image.objects.order_by("?").first()
 ```
 
-Once the custom YAML tag is registered, you can use it by adding the `!` prefix:
-
 ```yaml
 context:
   object_list:
     - title: First item
-      image: !testimage
+      image: !test_image
     - title: Second item
-      image: !testimage
+      image: !test_image
 ```
 
 ### Registering a tag under a different name
@@ -243,19 +262,20 @@ The `@register_yaml_tag` decorator will use the name of the decorated function a
 You can specify a different name by passing `name=...` when registering the function:
 
 ```python
-@register_yaml_tag("testimage")
+@register_yaml_tag(name="test_image")
 def get_random_image():
     ...
 ```
 
-
 ### Passing arguments to custom tags
 
-It's possible to create custom tags that take arguments.
+Custom tags can also take arguments, giving you more control over how the mock data is generated. YAML lists supply positional arguments, while YAML mappings supply keyword arguments.
+
+For example, this tag chooses the collection from which to return an image:
 
 ```python
 @register_yaml_tag
-def testimage(collection):
+def test_image(collection):
     """
     Return a random Image instance from the given collection.
     """
@@ -265,15 +285,19 @@ def testimage(collection):
 ```
 
 You can then specify arguments positionally using YAML's list syntax:
+
 ```yaml
 context:
-  test_image: !testimage
+  test_image: !test_image
     - pattern_library
 ```
 
-Alternatively you can specify keyword arguments using YAML's dictionary syntax:
+Alternatively you can specify keyword arguments using YAML's mapping syntax:
+
 ```yaml
 context:
-  test_image: !testimage
+  test_image: !test_image
     collection: pattern_library
 ```
+
+Tag arguments must use a list or mapping. Non-empty scalar values are rejected rather than being ignored.

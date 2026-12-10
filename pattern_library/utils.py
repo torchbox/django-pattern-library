@@ -109,6 +109,7 @@ def get_pattern_config_str(template_name):
 
 
 def get_pattern_config(template_name):
+    registry.search_for_modifiers()
     config_str = get_pattern_config_str(template_name)
     if config_str:
         return yaml.load(config_str, Loader=PatternLibraryLoader)
