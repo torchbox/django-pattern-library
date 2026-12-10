@@ -1,10 +1,8 @@
-@use '../config' as *;
-
 .icon {
     &--close-menu {
         width: 14px;
         height: 14px;
-        fill: $white;
+        fill: var(--color-surface);
         transition: transform 0.25s ease;
 
         .nav-closed & {
@@ -15,7 +13,7 @@
     &--external {
         width: 18px;
         height: 20px;
-        fill: $link-color;
+        fill: var(--color-link);
         vertical-align: -4px;
         margin-left: 3px;
     }

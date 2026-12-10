@@ -1,7 +1,5 @@
-@use '../config' as *;
-
 .sidebar {
-    background-color: $off-white;
+    background-color: var(--color-surface-alt);
     height: 100vh;
     margin-left: 0;
     overflow: auto;

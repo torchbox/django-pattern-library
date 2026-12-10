@@ -1,8 +1,6 @@
-@use '../config' as *;
-
 .md {
     padding: 20px;
-    background-color: $off-white;
+    background-color: var(--color-surface-alt);
 
     h1,
     h2,
