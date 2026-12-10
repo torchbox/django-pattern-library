@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.shortcuts import render
+from django.template.loader import get_template
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
 from pattern_library import get_pattern_context_var_name
@@ -137,6 +138,93 @@ class IncludedTagOverridesTestCase(SimpleTestCase):
         self.assertEqual(
             render_pattern(None, "patterns/atoms/isolated.html", config=config),
             "<button>Yes!</button>" * 2,
+        )
+
+
+@override_settings(
+    TEMPLATES=[
+        {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "OPTIONS": {
+                "loaders": [
+                    (
+                        "django.template.loaders.locmem.Loader",
+                        {
+                            "caller.html": '{% load test_tags %}{% error_tag "item" %}',
+                            "replacement.html": (
+                                "{{ heading }}|{{ items|join:',' }}|"
+                                "{{ options.title }}|{{ options.keep }}|"
+                                '{% load test_tags %}{% error_tag "nested" %}'
+                            ),
+                        },
+                    )
+                ]
+            },
+        }
+    ]
+)
+class TagContextOverrideTests(SimpleTestCase):
+    def render_override(self, overrides=None):
+        config = {
+            "context": {
+                "heading": "Default",
+                "items": ["one", "two"],
+                "options": {"title": "Original", "keep": "Retained"},
+            },
+            "tags": {"error_tag": {'"nested"': {"raw": "Nested stub"}}},
+        }
+        tag = {"template_name": "replacement.html"}
+        if overrides is not None:
+            tag["context_override"] = overrides
+        with (
+            patch("pattern_library.utils.get_pattern_config", return_value=config),
+            patch(
+                "pattern_library.monkey_utils.get_pattern_config",
+                return_value=config,
+                create=True,
+            ),
+        ):
+            rendered = get_template("caller.html").render(
+                {
+                    get_pattern_context_var_name(): True,
+                    "heading": "Parent must not leak",
+                    "__pattern_library_tag_overrides": {"error_tag": {'"item"': tag}},
+                }
+            )
+        if overrides is not None:
+            self.assertEqual(config["context"]["heading"], "Default")
+            self.assertEqual(config["context"]["options"]["title"], "Original")
+            self.assertNotIn(get_pattern_context_var_name(), config["context"])
+        return rendered
+
+    def test_context_override_scalars_lists_and_dictionaries(self):
+        self.assertEqual(
+            self.render_override(
+                {
+                    "heading": "Specific",
+                    "items": ["replacement"],
+                    "options": {"title": "Overridden"},
+                }
+            ),
+            "Specific|replacement|Overridden|Retained|Nested stub",
+        )
+
+    def test_empty_context_override_preserves_yaml(self):
+        self.assertEqual(
+            self.render_override({}),
+            "Default|one,two|Original|Retained|Nested stub",
+        )
+
+    def test_no_context_override_preserves_yaml(self):
+        self.assertEqual(
+            self.render_override(),
+            "Default|one,two|Original|Retained|Nested stub",
+        )
+
+    def test_falsey_override_values_replace_defaults(self):
+        self.assertEqual(
+            self.render_override({"heading": "", "items": [], "options": None}),
+            "||||Nested stub",
         )
 
 

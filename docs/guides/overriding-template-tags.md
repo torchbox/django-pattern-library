@@ -170,7 +170,30 @@ Probably, in the majority of cases, it's ok to render the same
 template, but not when we are rendering images
 of different sizes.
 
-There are two approaches for this problem:
+### Override the replacement template's context
+
+Add `context_override` beside `template_name` to customize just that tag usage:
+
+```yaml
+tags:
+  image:
+    avatar fill-200x400:
+      template_name: 'patterns/atoms/images/image.html'
+      context_override:
+        width: 200
+        height: 400
+```
+
+The replacement template must use those variables, for example
+`width="{{ width }}" height="{{ height }}"`. Its own YAML context is loaded first,
+then `context_override` takes precedence. Scalar and list values are replaced,
+including empty values. Dictionary values are merged one level deep: keys absent
+from the override retain their YAML defaults; deeper dictionaries are replaced.
+The replacement's own YAML tag overrides remain active for nested tags. The
+containing template's other context values are not implicitly passed through.
+An absent or empty `context_override` keeps the existing YAML defaults.
+
+There are also two alternatives:
 
 - Create a template for every image size you need. It can be a template
   that you will be only using for pattern library: no production use.

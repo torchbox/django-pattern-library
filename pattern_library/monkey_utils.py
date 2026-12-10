@@ -2,12 +2,14 @@ import inspect
 import logging
 import typing
 import warnings
+from copy import deepcopy
 
 import django
 from django.template.library import Library, SimpleNode
 
 from pattern_library.utils import (
     INCLUDED_TAG_OVERRIDES,
+    get_pattern_config,
     is_pattern_library_context,
     render_pattern,
 )
@@ -26,6 +28,21 @@ def _get_tag_config(context, origin, tag_name, arguments):
     if included_name == getattr(origin, "template_name", None):
         return (included_tags.get(tag_name) or {}).get(arguments)
     return None
+
+
+def _replacement_config(template_name, tag_config):
+    """Merge tag-specific context into a copy of the replacement's YAML config."""
+    if "context_override" not in tag_config:
+        return None
+    config = deepcopy(get_pattern_config(template_name))
+    replacement_context = config.setdefault("context", {})
+    for key, value in deepcopy(tag_config["context_override"]).items():
+        current = replacement_context.get(key)
+        if isinstance(current, dict) and isinstance(value, dict):
+            current.update(value)
+        else:
+            replacement_context[key] = value
+    return config
 
 
 def override_tag(
@@ -66,8 +83,12 @@ def override_tag(
                         # Render pattern, if raw string is not defined
                         template_name = tag_config["template_name"]
                         request = context.get("request")
+                        config = _replacement_config(template_name, tag_config)
                         result = render_pattern(
-                            request, template_name, allow_non_patterns=True
+                            request,
+                            template_name,
+                            allow_non_patterns=True,
+                            config=config,
                         )
                         tag_overridden = True
 
