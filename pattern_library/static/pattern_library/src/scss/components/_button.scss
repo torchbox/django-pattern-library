@@ -13,6 +13,7 @@
 
         &.is-active {
             border: 2px solid var(--color-muted);
+            text-decoration: underline;
         }
 
         &:last-of-type {
@@ -27,6 +28,8 @@
         align-items: center;
         justify-content: center;
         width: 45px;
+        border: 0;
+        cursor: pointer;
     }
 
     &__icon {

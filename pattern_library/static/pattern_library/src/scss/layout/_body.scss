@@ -4,6 +4,16 @@
     display: grid;
     grid-template-columns: $sidebar-width 1fr;
 
+    grid-template-rows: auto minmax(0, 1fr);
+
+    @media only screen and (max-width: 600px) {
+        display: block;
+
+        &.nav-closed .sidebar {
+            display: none;
+        }
+    }
+
     &.nav-closed {
         grid-template-columns: 0 1fr;
     }

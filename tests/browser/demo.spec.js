@@ -32,7 +32,7 @@ test('keyboard search opens a pattern and its configuration', async ({
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(name);
 
-    const config = page.getByRole('link', { name: 'Template config' });
+    const config = page.getByRole('tab', { name: 'Template config' });
     await config.focus();
     await config.press('Enter');
     await expect(page.locator('code.yaml')).toBeVisible();

@@ -9,16 +9,19 @@ export default function () {
     const searchResultsContainer = document.getElementById(
         'js-pattern-search-results-container',
     );
+    const status = document.getElementById('pattern-search-status');
     if (!searchBox || !patternListContainer || !searchResultsContainer) return;
+
+    searchBox.addEventListener('input', () => {
+        if (searchBox.value) return;
+        searchResultsContainer.replaceChildren();
+        if (status) status.textContent = '';
+        patternListContainer.classList.remove('sidebar__nav--inactive');
+    });
 
     searchBox.addEventListener('keyup', (event) => {
         const query = searchBox.value.toLowerCase();
-        if (!query) {
-            searchResultsContainer.replaceChildren();
-            patternListContainer.classList.remove('sidebar__nav--inactive');
-            return;
-        }
-        if (event.key !== 'Enter') return;
+        if (event.key !== 'Enter' || !query) return;
 
         patternListContainer.classList.add('sidebar__nav--inactive');
         const matches = patternList.filter((item) =>
@@ -31,7 +34,12 @@ export default function () {
             link.textContent = item.textContent;
             searchResultsContainer.append(link);
         }
-        if (!matches.length) {
+        if (status) {
+            const count = matches.length;
+            status.textContent = count
+                ? `${count} ${count === 1 ? 'result' : 'results'} found.`
+                : 'No results found.';
+        } else if (!matches.length) {
             searchResultsContainer.textContent = 'No results found.';
         }
     });
