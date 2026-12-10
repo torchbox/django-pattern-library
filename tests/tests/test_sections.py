@@ -3,7 +3,28 @@ from django.test import SimpleTestCase, override_settings
 
 from bs4 import BeautifulSoup
 
+from pattern_library.utils import section_for
+
 from .utils import reverse
+
+
+class SectionPathMatchingTests(SimpleTestCase):
+    def test_matches_mixed_separator_styles(self):
+        for configured in ("patterns/atoms", r"patterns\atoms"):
+            with self.subTest(configured=configured), override_settings(
+                PATTERN_LIBRARY={"SECTIONS": [("atoms", [configured])]}
+            ):
+                for discovered in (
+                    "patterns/atoms/example",
+                    r"patterns\atoms\example",
+                    r"patterns\atoms/example",
+                ):
+                    with self.subTest(discovered=discovered):
+                        self.assertEqual(section_for(discovered), ("atoms", configured))
+
+    @override_settings(PATTERN_LIBRARY={"SECTIONS": [("atoms", ["patterns/atoms"])]})
+    def test_unrelated_path_is_not_a_match(self):
+        self.assertEqual(section_for(r"patterns\molecules\example"), (None, None))
 
 
 class SectionsTestCase(SimpleTestCase):
