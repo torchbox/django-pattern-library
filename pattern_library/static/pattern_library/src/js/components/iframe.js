@@ -1,9 +1,28 @@
 export function resizeIframe() {
     const body = document.querySelector('body');
     const patternIframe = document.querySelector('.js-iframe');
+    const size = document.querySelector('.js-iframe-size');
     const resizeButtons = document.querySelectorAll('.js-resize-iframe');
 
-    // remove animating class to prevent delay when dragging iframe
+    // Observe the element so the readout survives navigation within its frame.
+    function updateSize() {
+        size.textContent = `${patternIframe.clientWidth} x ${patternIframe.clientHeight}`;
+        const width = patternIframe.style.width || '100%';
+        for (const button of resizeButtons) {
+            const active = width === presetWidth(button);
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+    }
+
+    function presetWidth(button) {
+        const width = button.dataset.resize;
+        return width === '100' ? '100%' : `${width}px`;
+    }
+
+    new ResizeObserver(updateSize).observe(patternIframe);
+
+    // Remove the transition while dragging the resize handle.
     patternIframe.addEventListener('mousedown', function () {
         this.classList.remove('is-animatable');
     });
@@ -12,36 +31,16 @@ export function resizeIframe() {
         this.classList.add('is-animatable');
     });
 
-    patternIframe.contentWindow.addEventListener('resize', (e) => {
-        document.querySelector('.js-iframe-size').innerHTML =
-            `${e.target.innerWidth} x ${e.target.innerHeight}`;
-    });
-
-    // Close iframe with escape key
     document.addEventListener('keydown', (e) => {
-        e = e || window.event;
         if (e.key === 'Escape') {
             body.classList.remove('iframe-open');
         }
     });
 
-    // Resize iframe via buttons
     resizeButtons.forEach((button) => {
-        button.addEventListener('click', (e) => {
-            resizeButtons.forEach((button) =>
-                button.classList.remove('is-active'),
-            );
-            e.target.classList.add('is-active');
-            patternIframe.style.width =
-                e.target.dataset.resize == 100
-                    ? `${e.target.dataset.resize}%`
-                    : `${e.target.dataset.resize}px`;
+        button.addEventListener('click', () => {
+            patternIframe.style.width = presetWidth(button);
+            updateSize();
         });
     });
-}
-
-export function setIframeSize() {
-    const iframe = document.querySelector('.js-iframe').contentWindow;
-    document.querySelector('.js-iframe-size').innerHTML =
-        `${iframe.innerWidth} x ${iframe.innerHeight}`;
 }
