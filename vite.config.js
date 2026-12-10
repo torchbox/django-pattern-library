@@ -11,6 +11,7 @@ export default defineConfig({
             formats: ['iife'],
             name: 'PatternLibrary',
             fileName: () => 'bundle.js',
+            cssFileName: 'bundle',
         },
     },
 });

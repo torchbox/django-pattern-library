@@ -51,7 +51,7 @@ just serve
 ```
 
 Open http://127.0.0.1:8000/ for the test application. Run `just watch` in a
-second terminal when editing frontend assets. Vite writes `bundle.js` to the app’s static directory. The bundle includes the compiled stylesheet.
+second terminal when editing frontend assets. Vite writes `bundle.js` and `bundle.css` to the app’s static directory.
 
 ## Checks and documentation
 

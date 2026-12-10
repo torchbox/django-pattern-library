@@ -9,6 +9,7 @@
 ### Changed
 
 - Support Python 3.11–3.15 and drop Python 3.10.
+- Load the pattern library stylesheet separately. If your project replaces `pattern_library/base.html`, add `<link rel="stylesheet" href="{% static 'pattern_library/dist/bundle.css' %}">` alongside the existing script.
 
 ### Fixed
 
