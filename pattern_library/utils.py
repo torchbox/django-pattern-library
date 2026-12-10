@@ -20,6 +20,7 @@ from pattern_library import (
 )
 from pattern_library.context_modifiers import registry
 from pattern_library.exceptions import TemplateIsNotPattern
+from pattern_library.jinja2 import render_with_ancestors
 from pattern_library.yaml import PatternLibraryLoader
 
 
@@ -152,7 +153,9 @@ def get_pattern_markdown(template_name):
         return markdown.markdown(f.read())
 
 
-def render_pattern(request, template_name, allow_non_patterns=False, config=None):
+def render_pattern(
+    request, template_name, allow_non_patterns=False, config=None, *, ancestors=None
+):
     if not allow_non_patterns and not is_pattern(template_name):
         raise TemplateIsNotPattern
 
@@ -166,6 +169,16 @@ def render_pattern(request, template_name, allow_non_patterns=False, config=None
     context["__pattern_library_tag_overrides"] = tags
     for modifier in registry.get_for_template(template_name):
         modifier(context=context, request=request)
+    if ancestors is not None:
+        template = get_template(template_name)
+        if TemplateRenderer._get_engine(template) is JinjaTemplateRenderer:
+            return render_with_ancestors(
+                template, template_name, context, request, ancestors
+            )
+        ancestors.extend(
+            DTLTemplateRenderer.get_template_ancestors(template_name, context)
+        )
+        return template.render(context, request)
     return render_to_string(template_name, request=request, context=context)
 
 
@@ -307,27 +320,13 @@ class JinjaTemplateRenderer:
 
     @classmethod
     def get_template_ancestors(cls, template_name, context=None, ancestors=None):
-        """
-        Returns a list of template names, starting with provided name
-        and followed by the names of any templates that extends until
-        the most extended template is reached.
-        """
-        from jinja2.nodes import Extends
-
         if ancestors is None:
-            ancestors = [template_name]
-
+            ancestors = []
         if context is None:
-            context = Context()
-
-        pattern_template = get_template(template_name)
-        environment = pattern_template.template.environment
-        nodelist = environment.parse(pattern_template.template.name)
-        parent_template_name = nodelist.find(Extends)
-        if parent_template_name:
-            ancestors.append(parent_template_name)
-            cls.get_template_ancestors(
-                parent_template_name, context=context, ancestors=ancestors
-            )
-
+            context = get_pattern_context(template_name)
+        elif isinstance(context, Context):
+            context = context.flatten()
+        render_with_ancestors(
+            get_template(template_name), template_name, context, None, ancestors
+        )
         return ancestors

@@ -23,10 +23,13 @@
     {% include "patterns/atoms/icons/icon.html" with name="__icon__" %}
 </template>
 <script>
-    const template = document.currentScript.previousElementSibling;
-    const symbols = [...template.previousElementSibling.querySelectorAll('symbol')];
-    const list = document.createElement('ul');
-    list.innerHTML = symbols.map(el => `<li>${el.id}&nbsp;${template.innerHTML.replace(/__icon__/g, el.id)}</li>`).join('');
-    document.body.appendChild(list);
+    {
+        const template = document.currentScript.previousElementSibling;
+        const symbols = [...template.previousElementSibling.querySelectorAll('symbol')];
+        const list = document.createElement('ul');
+        list.setAttribute('aria-label', 'Available icons');
+        list.innerHTML = symbols.map(el => `<li>${el.id}&nbsp;${template.innerHTML.replace(/__icon__/g, el.id)}</li>`).join('');
+        template.after(list);
+    }
 </script>
 {% endif %}

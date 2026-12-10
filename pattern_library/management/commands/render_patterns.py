@@ -3,6 +3,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand
 from django.template.loader import render_to_string
 from django.test.client import RequestFactory
+from django.utils.safestring import mark_safe
 
 from pattern_library import get_base_template_names, get_pattern_base_template_name
 from pattern_library.utils import get_pattern_context, get_renderer, render_pattern
@@ -96,25 +97,17 @@ class Command(BaseCommand):
             self.render_group(request, group_parent, pattern_templates)
 
     def render_pattern(self, request, pattern_template_name):
-        rendered_pattern = render_pattern(request, pattern_template_name)
-
-        # If we don’t wrap fragments in the base template, we can simply render the pattern and return as-is.
         if not self.wrap_fragments:
-            return rendered_pattern
+            return render_pattern(request, pattern_template_name)
 
-        renderer = get_renderer()
-        pattern_template_ancestors = renderer.get_template_ancestors(
-            pattern_template_name,
-            context=get_pattern_context(pattern_template_name),
+        ancestors = []
+        rendered_pattern = render_pattern(
+            request, pattern_template_name, ancestors=ancestors
         )
-        pattern_is_fragment = set(pattern_template_ancestors).isdisjoint(
-            set(get_base_template_names())
-        )
-
-        if pattern_is_fragment:
+        if set(ancestors).isdisjoint(get_base_template_names()):
             base_template = get_pattern_base_template_name()
             context = get_pattern_context(base_template)
-            context["pattern_library_rendered_pattern"] = rendered_pattern
+            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
             return render_to_string(base_template, request=request, context=context)
         else:
             return rendered_pattern
