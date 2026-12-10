@@ -7,23 +7,24 @@ ports:
     onOpen: open-preview
 
 tasks:
-  # initialise and install the python part of the app by installing poetry
+  # initialise and install the python part of the app by installing uv
   # and the python dependencies
   - init: |
-      pip install "poetry>=2.1.2,<3"
-      poetry install
+      pip install uv
+      uv sync --locked
       gp sync-done python
     # Start the server for testing
-    command: poetry run django-admin runserver --settings=tests.settings.dev --pythonpath=.
+    command: uv run django-admin runserver --settings=tests.settings.dev --pythonpath=.
     name: Runserver
 
   # install the node part of the app by installing the required
   # node version and npm dependencies
   - init: |
       nvm install
-      npm install
+      npm install -g pnpm@10.34.10
+      pnpm install --frozen-lockfile
     # Build the assets
-    command: npm run start
+    command: pnpm start
     name: Node
     openMode: split-right
 
@@ -33,7 +34,7 @@ tasks:
       gp sync-await python
     # run the tests
     command: |
-      poetry run ./runtests.py
-      poetry run django-admin render_patterns --settings=tests.settings.dev --pythonpath=.
+      uv run ./runtests.py
+      uv run django-admin render_patterns --settings=tests.settings.dev --pythonpath=.
     name: Tests
     openMode: split-right

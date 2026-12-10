@@ -127,13 +127,13 @@ def do_include(parser, token):
         option = remaining_bits.pop(0)
         if option in options:
             raise TemplateSyntaxError(
-                "The %r option was specified more " "than once." % option
+                "The %r option was specified more than once." % option
             )
         if option == "with":
             value = token_kwargs(remaining_bits, parser, support_legacy=False)
             if not value:
                 raise TemplateSyntaxError(
-                    '"with" in %r tag needs at least ' "one keyword argument." % bits[0]
+                    '"with" in %r tag needs at least one keyword argument.' % bits[0]
                 )
         elif option == "only":
             value = True

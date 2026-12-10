@@ -1,5 +1,7 @@
 /.git/
 node_modules/
+.venv/
+local/
 /build/
 /dist/
 /pattern_library/static/

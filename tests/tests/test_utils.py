@@ -225,14 +225,17 @@ class TestGetPatternTemplates(SimpleTestCase):
                 ),
                 (root / "z/nested/deep", [], ["z.html", "a.html"]),
             ]
-            with self.settings(
-                TEMPLATES=[
-                    {
-                        "BACKEND": "django.template.backends.django.DjangoTemplates",
-                        "DIRS": [root],
-                    },
-                ]
-            ), patch("pattern_library.utils.get_template_dirs", return_value=[root]):
+            with (
+                self.settings(
+                    TEMPLATES=[
+                        {
+                            "BACKEND": "django.template.backends.django.DjangoTemplates",
+                            "DIRS": [root],
+                        },
+                    ]
+                ),
+                patch("pattern_library.utils.get_template_dirs", return_value=[root]),
+            ):
                 with patch("pattern_library.utils.os.walk", return_value=walk):
                     groups = get_renderer().get_pattern_templates()["template_groups"]
 

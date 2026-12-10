@@ -1,4 +1,4 @@
-# We use Poetry to build this package,
+# We use uv to build this package,
 # this setup.py is only for GitHub’s "Used by" detection.
 from setuptools import setup
 
