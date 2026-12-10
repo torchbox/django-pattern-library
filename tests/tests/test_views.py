@@ -11,10 +11,11 @@ from .utils import reverse
 
 class ViewsTestCase(SimpleTestCase):
     def setUp(self):
+        pattern_contexts = import_module("tests.pattern_contexts")
         registry.clear()
         registry.searched_for_modifiers = False
-        # Discovery alone cannot re-register an already imported module.
-        reload(import_module("tests.pattern_contexts"))
+        # Import before clearing so a cold module cannot register modifiers twice.
+        reload(pattern_contexts)
         registry.search_for_modifiers()
 
     def test_index(self):
@@ -197,6 +198,26 @@ class ViewsTestCase(SimpleTestCase):
         self.assertEqual(len(mains), 1)
         self.assertIsNone(mains[0].find_parent("main"))
         self.assertEqual(len(soup.find_all("h1")), 1)
+
+    def test_full_pages_have_single_top_level_main(self):
+        for template_name in [
+            "patterns/pages/search/search.html",
+            "patterns_jinja/pages/search/search.html",
+            "patterns_jinja/pages/test_page/test_page.html",
+        ]:
+            with self.subTest(template_name=template_name):
+                response = self.client.get(
+                    reverse(
+                        "pattern_library:render_pattern",
+                        kwargs={"pattern_template_name": template_name},
+                    )
+                )
+                self.assertEqual(response.status_code, 200)
+
+                soup = BeautifulSoup(response.content, features="html.parser")
+                mains = soup.find_all("main")
+                self.assertEqual(len(mains), 1)
+                self.assertIsNone(mains[0].find_parent("main"))
 
     def test_fragments(self):
         for template_name in [

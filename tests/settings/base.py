@@ -38,6 +38,10 @@ PATTERN_LIBRARY = {
     "TEMPLATE_DIR": os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "templates"
     ),
+    "BASE_TEMPLATE_NAMES": [
+        "patterns/base_page.html",
+        "patterns_jinja/base_page_jinja.html",
+    ],
     "SECTIONS": [
         ("atoms", ["patterns/atoms"]),
         ("molecules", ["patterns/molecules"]),
