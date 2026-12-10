@@ -10,27 +10,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.12', '3.13', '3.14']
-        django: ['Django~=5.2.0', 'Django~=6.0.0', 'Django~=6.1.0']
+        python: ['3.12', '3.13', '3.14', '3.15']
+        resolution: [highest]
         include:
           - python: '3.11'
-            django: Django~=4.2.0
-          - python: '3.12'
-            django: Django~=4.2.0
-          - python: '3.11'
-            django: Django~=5.2.0
-          - python: '3.15'
-            django: Django~=6.1.0
-          - python: '3.15'
-            django: https://github.com/django/django/archive/main.zip
+            resolution: lowest-direct
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: uv python install "${{ matrix.python }}"
-      - run: uv sync --locked --python "${{ matrix.python }}"
-      - run: uv pip install "${{ matrix.django }}"
-      - run: .venv/bin/python -X dev -W error runtests.py
-      - run: .venv/bin/django-admin render_patterns --settings=tests.settings.dev --pythonpath=. --dry-run
+      - uses: extractions/setup-just@v4
+      - run: just test-deps "${{ matrix.python }}" "${{ matrix.resolution }}"
   build_site:
     needs: test
     runs-on: ubuntu-latest

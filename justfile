@@ -16,8 +16,29 @@ serve:
     uv run django-admin runserver --settings=tests.settings.dev --pythonpath=.
 
 test:
-    uv run python -X dev -W error runtests.py
-    uv run django-admin render_patterns --settings=tests.settings.dev --pythonpath=. --dry-run
+    uv run just _test-suite
+
+_test-suite:
+    python -X dev -W error runtests.py
+    python -m django render_patterns --settings=tests.settings.dev --pythonpath=. --dry-run
+
+# Resolve the published runtime requirements in a fresh environment.
+[positional-arguments]
+test-deps python resolution:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    workdir=$(mktemp -d)
+    trap 'rm -rf "$workdir"' EXIT
+    export VIRTUAL_ENV="$workdir/venv"
+    uv venv --python "$1" "$VIRTUAL_ENV"
+    if [[ "$2" == lowest-direct ]]; then
+        # Markdown 3.1 imports pkg_resources, which newer setuptools deprecates or removes.
+        echo 'setuptools<67.5' > "$workdir/constraints.txt"
+        export UV_CONSTRAINT="$workdir/constraints.txt"
+    fi
+    uv pip install --resolution "$2" -r pyproject.toml
+    uv pip install --group test
+    PATH="$VIRTUAL_ENV/bin:$PATH" just _test-suite
 
 lint:
     uv run ruff check .

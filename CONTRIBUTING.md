@@ -60,8 +60,10 @@ second terminal when editing frontend assets. Vite writes `bundle.js` to the app
 - `just lint` checks formatting, Python lint rules and stylesheet rules. Setup installs prek hooks for changed files. Use `uv run prek run --all-files` to check the whole repository.
 - `just docs` builds the MkDocs site in strict mode. Use `uv run mkdocs serve` to preview changes on port 8001.
 
-Development defaults to Python 3.15. CI tests compatible Django releases across
-Python 3.11–3.15. Commit updates to `uv.lock` and `pnpm-lock.yaml` with their
+Development defaults to Python 3.15. CI tests the minimum direct runtime dependencies on Python 3.11 and the
+latest compatible dependencies on Python 3.12–3.15. Reproduce either resolution
+with `just test-deps 3.11 lowest-direct` or `just test-deps 3.15 highest`.
+Each run resolves the requirements from `pyproject.toml` in a fresh environment. Commit updates to `uv.lock` and `pnpm-lock.yaml` with their
 respective manifests.
 
 ## Writing tests
