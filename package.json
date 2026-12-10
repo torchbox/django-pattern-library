@@ -7,13 +7,16 @@
   "scripts": {
     "start": "vite build --watch --mode development",
     "build": "vite build",
+    "test:browser": "playwright test",
     "lint": "pnpm lint:format && pnpm lint:css",
     "lint:format": "biome format .",
     "lint:css": "stylelint --report-needless-disables --report-unscoped-disables 'pattern_library/static/pattern_library/src/scss/'",
     "format": "biome format --write ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.4.0",
+    "@playwright/test": "^1.66.0",
     "sass": "^1.86.3",
     "stylelint": "^17.4.0",
     "stylelint-config-torchbox": "^5.0.0",

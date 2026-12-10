@@ -55,9 +55,10 @@ second terminal when editing frontend assets. Vite writes `bundle.js` and `bundl
 
 ## Checks and documentation
 
-- `just test` runs the Django test suite and a dry run of the static pattern export.
+- `just test` runs the Django suite, including Hypothesis properties, and a dry run of the static pattern export.
 - `just format` applies Biome to web sources and Ruff to Python. Django templates retain their hand-written formatting.
-- `just lint` checks formatting, Python lint rules and stylesheet rules. Setup installs prek hooks for changed files. Use `uv run prek run --all-files` to check the whole repository.
+- `just lint` runs Ruff, ty, Import Linter, Biome and Stylelint. The prek hooks run formatting and lint checks for changed files.
+- `just test-browser` builds the assets and runs the Playwright interaction and axe accessibility tests against a local Django server. Install Chromium once as described below.
 - `just docs` builds the MkDocs site in strict mode. Use `uv run mkdocs serve` to preview changes on port 8001.
 
 Development defaults to Python 3.15. CI tests the minimum direct runtime dependencies on Python 3.11 and the
@@ -74,6 +75,49 @@ to check the pins.
 ## Writing tests
 
 There is a simple test pattern library app in the `tests/` folder. Test modules live in `tests/tests/`. Add a regression test there when fixing a bug. The templates under `tests/templates/` and `tests/jinja2/` are shared with the demo app.
+
+Choose the entry point that exposes the behavior to a project using the library.
+
+| When changing                                  | Where to verify it                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Context, tag overrides or template inheritance | Render a small fixture with a sidecar YAML file. For changes shared by the two engines, exercise both Django Templates and Jinja. Render a second pattern with different values in the same process to catch configuration leaking between renders. |
+| Discovery, sorting or URL generation           | Use `tests/tests/test_sections.py` or `test_views.py` to check the resulting tree, display names and links. For separator changes, check the same fixture on Windows and POSIX, including the subgroup names in the export.                         |
+| Static export                                  | Exercise `render_patterns` through `call_command`. Use a temporary output directory and inspect the resulting files. For failure handling, check stderr, the exit status and what happened to the other patterns in the batch.                      |
+| JavaScript, CSS or navigation                  | Build the assets and serve the test app. Exercise the interaction in the library shell and check the result in the iframe where applicable. The Django test client checks response markup without executing the JavaScript.                         |
+| Settings or a documented recipe                | Exercise the default and one configured example in the test app. Copy the documented example into a consuming view or template and run `just docs` for links and navigation.                                                                        |
+
+While iterating, Django accepts a dotted module, test class or method. For example, from the repository root run:
+
+```sh
+uv run python -X dev -W error -m django test tests.tests.test_sections --settings=tests.settings.dev --pythonpath=.
+```
+
+Run `just test` for the full suite and export dry run. It also writes `htmlcov/index.html`. To see which lines of a changed module need a closer look, use `uv run coverage report --show-missing --include='*/loader_tags.py'` after the suite. When changing Django or Jinja internals, the minimum and highest dependency recipes above exercise different versions of the real loaders.
+
+### Browser and accessibility checks
+
+Use `just build` and `just serve`. Open `/pattern/patterns/molecules/button/button.html` for the library controls and `/render-pattern/patterns/molecules/button/button.html` for the rendered component on its own. A component can appear correct even when its navigation, configuration tab or surrounding page is broken.
+
+For a sidebar change, expand a group with the keyboard, follow a pattern, then use Back and check focus, selection and expanded state. For a viewport change, use a preset and the drag handle, and compare the displayed dimensions with the iframe's actual viewport. Repeat affected mobile controls at a narrow width. For automated accessibility scans, report the shell and the demo page separately. Include the browser, viewport, interaction and any manual keyboard or screen-reader observations in the pull request.
+
+Install the browser after the first `just install` and again when Playwright requests a new browser revision. On Linux, add `--with-deps` to install system dependencies.
+
+```sh
+pnpm exec playwright install chromium
+just test-browser
+```
+
+The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain traces under `test-results/`. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
+
+### Type and import checks
+
+Run `uv run ty check --error-on-warning` to check the installed library's Python source. Check a single changed module during development with `uv run ty check pattern_library/context_modifiers.py`. When Django and Jinja return dynamic values, narrow the type at the point where the code knows what it received. For a public decorator, preserve the callable signature through registration and exercise its supported calling forms in a runtime test.
+
+Run `uv run lint-imports` to check the dependency graph. The packaged app must be usable independently of the demo/test project. Rendering modules can be called by HTTP views and the export command and must remain independent of those entry points. Import Linter checks transitive dependencies as well as direct imports. Ruff's `I` rules handle import ordering.
+
+### Property-based tests
+
+Use Hypothesis when a rule should hold across a range of realistic inputs. For example, permuting the same named patterns in a section should produce the same ordered navigation links, including when two display names differ only by case. Generate distinct filenames and repeated display names, then assert against the expected ordering. Use `@example` to retain a minimized regression alongside the generated cases. Add the test under `tests/tests/` so `just test` and the dependency matrix exercise it with the normal Django runner.
 
 ## Code review
 

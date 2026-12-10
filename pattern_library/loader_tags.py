@@ -161,6 +161,8 @@ def visit_extends(self, node, frame):
     """
     from .monkey_utils import jinja_visit_Extends
 
+    # override_jinja_tags saves the original method before installing this hook.
+    assert jinja_visit_Extends is not None
     jinja_visit_Extends(self, node, frame)
     # addition to update the context with dpl context
     # calls the template_new_context method below when
@@ -189,8 +191,10 @@ def template_new_context(
     """
     from jinja2.runtime import new_context
 
-    if is_pattern_library_context(vars or {}) and (
-        pattern_context := get_pattern_context(self.name)
+    if (
+        vars is not None
+        and is_pattern_library_context(vars)
+        and (pattern_context := get_pattern_context(self.name))
     ):
         for k, v in pattern_context.items():
             vars.setdefault(k, v)

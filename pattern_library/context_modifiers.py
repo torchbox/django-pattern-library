@@ -22,7 +22,9 @@ class ContextModifierRegistry(defaultdict):
             list(get_app_submodules("pattern_contexts"))
             self.searched_for_modifiers = True
 
-    def register(self, func: Callable, template: str = None, order: int = 0) -> None:
+    def register(
+        self, func: Callable, template: str | None = None, order: int = 0
+    ) -> Callable:
         """
         Adds a context modifier to the registry.
         """
@@ -47,7 +49,7 @@ class ContextModifierRegistry(defaultdict):
 
         return func
 
-    def register_decorator(self, func: Callable = None, **kwargs):
+    def register_decorator(self, func: Callable | None = None, **kwargs):
         if func is None:
             return lambda func: self.register(func, **kwargs)
         return self.register(func, **kwargs)

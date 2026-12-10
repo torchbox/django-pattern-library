@@ -18,6 +18,9 @@ serve:
 test:
     uv run just _test-suite
 
+test-browser: build
+    pnpm test:browser
+
 _test-suite:
     python -X dev -W error runtests.py
     python -m django render_patterns --settings=tests.settings.dev --pythonpath=. --dry-run
@@ -43,6 +46,8 @@ test-deps python resolution:
 lint:
     uv run ruff check .
     uv run ruff format --check .
+    uv run ty check --error-on-warning
+    uv run lint-imports
     pnpm lint
 
 format:

@@ -129,6 +129,10 @@ def mark_context_strings_safe(value, parent=None, subscript=None):
             mark_context_strings_safe(sub_value, parent=value, subscript=key)
 
     elif isinstance(value, str):
+        if parent is None:
+            raise TypeError(
+                "A string context value must belong to a list or dictionary"
+            )
         parent[subscript] = mark_safe(value)
 
 

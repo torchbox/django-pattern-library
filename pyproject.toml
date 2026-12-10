@@ -33,9 +33,9 @@ documentation = "https://torchbox.github.io/django-pattern-library/"
 "Issues" = "https://github.com/torchbox/django-pattern-library/issues"
 
 [dependency-groups]
-test = ["beautifulsoup4", "coverage", "jinja2"]
+test = ["beautifulsoup4", "coverage", "hypothesis", "jinja2"]
 dev = [
-  {include-group = "test"}, "prek", "ruff",
+  {include-group = "test"}, "import-linter>=2.17", "prek", "ruff", "ty>=1.4",
   "mkdocs>=1.6.1", "mkdocs-material>=9", "pymdown-extensions",
   "mkdocs-git-revision-date-plugin", "mkdocs-redirects", "mkdocs-llmstxt-md",
 ]
@@ -49,12 +49,32 @@ module-name = "pattern_library"
 module-root = ""
 source-exclude = ["pattern_library/static/pattern_library/src/**"]
 
+[tool.importlinter]
+root_packages = ["pattern_library", "tests"]
+
+[[tool.importlinter.contracts]]
+name = "The installed app does not depend on test fixtures"
+type = "forbidden"
+source_modules = ["pattern_library"]
+forbidden_modules = ["tests"]
+
+[[tool.importlinter.contracts]]
+name = "Rendering and configuration are independent of HTTP and CLI entry points"
+type = "forbidden"
+source_modules = [
+  "pattern_library.utils",
+  "pattern_library.context_modifiers",
+  "pattern_library.yaml",
+  "pattern_library.jinja2",
+]
+forbidden_modules = ["pattern_library.views", "pattern_library.urls", "pattern_library.management"]
+
 [tool.ruff]
 extend-exclude = ["local", "*.md"]
 line-length = 88
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "C90"]
+select = ["E4", "E7", "E9", "F", "I", "B006", "B904", "C90"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 13
@@ -65,6 +85,15 @@ section-order = ["future", "standard-library", "django", "third-party", "first-p
 
 [tool.ruff.lint.isort.sections]
 django = ["django"]
+
+[tool.ty.src]
+include = ["pattern_library"]
+
+[tool.ty.rules]
+disjoint-cast = "error"
+unsound-assignment = "error"
+unsound-return = "error"
+unsound-yield = "error"
 
 [tool.coverage.run]
 source = ["pattern_library"]

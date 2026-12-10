@@ -47,6 +47,7 @@ pip-delete-this-directory.txt
 # Instrumentation and tooling
 # -------------------------------------------------
 htmlcov/
+/test-results/
 .tox/
 .coverage
 .coverage.*
