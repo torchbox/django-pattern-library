@@ -28,6 +28,11 @@ jobs:
   scanner:
     runs-on: ubuntu-latest
     steps:
+      # The scanner's local cache helpers call this exact ref. Keep it visible to gh actions-lock.
+      - name: Record checkout dependency for scanner cache
+        if: ${{ false }}
+        uses: actions/checkout@v7
+
       - name: Discover pattern URLs from the demo
         id: discover
         run: |
@@ -63,7 +68,7 @@ jobs:
           echo "${{ steps.discover.outputs.urls }}"
 
       - name: Run accessibility scanner
-        uses: github/accessibility-scanner@v3
+        uses: github/accessibility-scanner@v3.5.2
         with:
           urls: ${{ steps.discover.outputs.urls }}
           repository: torchbox/django-pattern-library

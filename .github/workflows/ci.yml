@@ -16,22 +16,22 @@ jobs:
           - python: '3.11'
             resolution: lowest-direct
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: extractions/setup-just@v4
+      - uses: actions/checkout@v6.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4.0.0
       - run: just test-deps "${{ matrix.python }}" "${{ matrix.resolution }}"
   build_site:
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v6.1.0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v6.5.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v4.3.0
       - run: pnpm install --frozen-lockfile
-      - uses: extractions/setup-just@v4
+      - uses: extractions/setup-just@v4.0.0
       - run: uv sync --locked
       - run: just lint
       - run: just build
@@ -49,8 +49,8 @@ jobs:
       - run: uv version --frozen 0.0.0.dev0
       - run: uv build
       - run: mv dist site
-      - uses: actions/configure-pages@v4
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v4.0.0
+      - uses: actions/upload-pages-artifact@v3.0.1
         with:
           path: site
   deploy_site:
@@ -64,5 +64,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v4.0.5
         id: deployment
