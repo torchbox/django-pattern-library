@@ -4,6 +4,7 @@
 
 ### Added
 
+- Customize the pattern library title and stylesheets with `SITE_TITLE` and `CUSTOM_CSS` ([#263](https://github.com/torchbox/django-pattern-library/issues/263)).
 - Add a `register_yaml_tag` decorator to make use of custom YAML tags in contexts ([#260](https://github.com/torchbox/django-pattern-library/pull/260)).
 
 ### Changed

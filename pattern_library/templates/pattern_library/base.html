@@ -5,7 +5,8 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Django pattern library</title>
+    {% pattern_library_site_title as site_title %}
+    <title>{{ site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♻️</text></svg>"/>
     <link rel="stylesheet" href="{% static 'pattern_library/dist/bundle.css' %}">
@@ -23,10 +24,7 @@
             <span class="sr-only">Close menu</span>
             <svg class="icon icon--close-menu" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg"><path d="M14 1.41L12.59 0 7 5.59 1.41 0 0 1.41 5.59 7 0 12.59 1.41 14 7 8.41 12.59 14 14 12.59 8.41 7z" fill-rule="nonzero"/></svg>
         </a>
-        <h1 class="header__title">
-            <span class="sr-only">Pattern Library</span>
-            {% pattern_library_site_title %}
-        </h1>
+        <h1 class="header__title">{{ site_title }}</h1>
     </header>
     <aside class="sidebar">
         <div class="sidebar__inner">
