@@ -182,6 +182,22 @@ class ViewsTestCase(SimpleTestCase):
                     [heading.name for heading in headings], ["h1", "h2", "h2"]
                 )
 
+    def test_page_has_single_top_level_main_and_heading(self):
+        response = self.client.get(
+            reverse(
+                "pattern_library:render_pattern",
+                kwargs={
+                    "pattern_template_name": "patterns/pages/forms/example_form.html"
+                },
+            )
+        )
+        soup = BeautifulSoup(response.content, features="html.parser")
+
+        mains = soup.find_all("main")
+        self.assertEqual(len(mains), 1)
+        self.assertIsNone(mains[0].find_parent("main"))
+        self.assertEqual(len(soup.find_all("h1")), 1)
+
     def test_fragments(self):
         for template_name in [
             "patterns/atoms/test_atom/test_atom.html",

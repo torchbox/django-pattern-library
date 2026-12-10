@@ -1,6 +1,8 @@
-{% extends "patterns/base.html" %}
+{% extends "patterns/base_page.html" %}
 
 {% block content %}
+<h1>Example form</h1>
+
 <form method="post" class="form">
     {% csrf_token %}
     <div class="form__container">
