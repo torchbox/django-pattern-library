@@ -9,7 +9,7 @@
         {% endwith %}
 
         {% for result in search_results %}
-            <h2>{{ result.title }}</h2>
+            <h2 class="search-result__title">{{ result.title }}</h2>
         {% endfor %}
 
         {% if paginator.num_pages > 1 %}

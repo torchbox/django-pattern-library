@@ -10,6 +10,11 @@ class ViewsTestCase(SimpleTestCase):
         response = self.client.get(reverse("pattern_library:index"))
         self.assertEqual(response.status_code, 200)
 
+        soup = BeautifulSoup(response.content, features="html.parser")
+        headings = soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"])
+        self.assertEqual([heading.name for heading in headings], ["h1", "h2", "h3"])
+        self.assertEqual(soup.select_one("main.main")["aria-label"], "Pattern details")
+
     def test_pretty_names_from_context(self):
         test_molecule_display_url = reverse(
             "pattern_library:display_pattern",
@@ -111,6 +116,60 @@ class ViewsTestCase(SimpleTestCase):
         response = self.client.get(test_page_render_url)
 
         self.assertContains(response, "<title>Page</title>")
+
+    def test_demo_page_headings(self):
+        for template_name, page_title, expected_headings in [
+            (
+                "patterns/pages/people/person_page.html",
+                "John Doe",
+                ["h1", "h2", "h2", "h2", "h2", "h2"],
+            ),
+            (
+                "patterns/pages/test_page/test_page.html",
+                "Test page",
+                ["h1", "h2", "h2", "h2", "h2"],
+            ),
+            (
+                "patterns_jinja/pages/test_page/test_page.html",
+                "Jinja test page",
+                ["h1", "h2", "h2", "h2", "h2"],
+            ),
+        ]:
+            with self.subTest(template_name=template_name):
+                response = self.client.get(
+                    reverse(
+                        "pattern_library:render_pattern",
+                        kwargs={"pattern_template_name": template_name},
+                    )
+                )
+                self.assertEqual(response.status_code, 200)
+
+                soup = BeautifulSoup(response.content, features="html.parser")
+                headings = soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"])
+                self.assertEqual(
+                    [heading.name for heading in headings], expected_headings
+                )
+                self.assertEqual(headings[0].get_text(strip=True), page_title)
+
+    def test_search_page_headings(self):
+        for template_name in [
+            "patterns/pages/search/search.html",
+            "patterns_jinja/pages/search/search.html",
+        ]:
+            with self.subTest(template_name=template_name):
+                response = self.client.get(
+                    reverse(
+                        "pattern_library:render_pattern",
+                        kwargs={"pattern_template_name": template_name},
+                    )
+                )
+                self.assertEqual(response.status_code, 200)
+
+                soup = BeautifulSoup(response.content, features="html.parser")
+                headings = soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"])
+                self.assertEqual(
+                    [heading.name for heading in headings], ["h1", "h2", "h2"]
+                )
 
     def test_fragments(self):
         for template_name in [
