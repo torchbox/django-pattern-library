@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import SimpleTestCase, override_settings
@@ -146,3 +149,62 @@ class TestGetPatternConfigStr(SimpleTestCase):
 
         self.assertNotEqual(result, "")
         self.assertIn("atom_var value from test_atom.yml", result)
+
+
+class TestGetPatternTemplates(SimpleTestCase):
+    @override_settings(
+        PATTERN_LIBRARY={
+            "SECTIONS": [("z_section", ["z"]), ("a_section", ["a"])],
+        }
+    )
+    def test_sorts_patterns_by_display_name_without_reordering_sections(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            (root / "z" / "nested" / "deep").mkdir(parents=True)
+            (root / "a").mkdir()
+            for filename in (
+                "z/z_first_filename.html",
+                "z/a_last_filename.html",
+                "z/b_middle.html",
+                "z/nested/deep/z.html",
+                "z/nested/deep/a.html",
+                "a/only.html",
+            ):
+                (root / filename).touch()
+            (root / "z/z_first_filename.yaml").write_text(
+                "name: Alpha\n", encoding="utf-8"
+            )
+            (root / "z/a_last_filename.yaml").write_text(
+                "name: Zebra\n", encoding="utf-8"
+            )
+            walk = [
+                (root / "a", [], ["only.html"]),
+                (
+                    root / "z",
+                    ["nested"],
+                    ["a_last_filename.html", "b_middle.html", "z_first_filename.html"],
+                ),
+                (root / "z/nested/deep", [], ["z.html", "a.html"]),
+            ]
+            with self.settings(
+                TEMPLATES=[
+                    {
+                        "BACKEND": "django.template.backends.django.DjangoTemplates",
+                        "DIRS": [root],
+                    },
+                ]
+            ), patch("pattern_library.utils.get_template_dirs", return_value=[root]):
+                with patch("pattern_library.utils.os.walk", return_value=walk):
+                    groups = get_renderer().get_pattern_templates()["template_groups"]
+
+        self.assertEqual(list(groups), ["z_section", "a_section"])
+        z_groups = groups["z_section"]["template_groups"]
+        self.assertEqual(
+            [template.pattern_name for template in z_groups["."]["templates_stored"]],
+            ["Alpha", "b_middle.html", "Zebra"],
+        )
+        deep = z_groups["nested"]["template_groups"]["deep"]
+        self.assertEqual(
+            [template.pattern_name for template in deep["templates_stored"]],
+            ["a.html", "z.html"],
+        )
