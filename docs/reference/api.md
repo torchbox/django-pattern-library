@@ -88,15 +88,34 @@ PATTERN_LIBRARY = {
 }
 ```
 
-Set these properties in your stylesheet to change the primary color and font family.
-Patterns inside the preview iframe load their own stylesheets.
+The interface follows the user's light or dark color preference. The preview iframe loads the pattern's own stylesheets. A project stylesheet can set these CSS custom properties on `:root` to brand the library.
+
+| Properties                               | Where they apply                                           |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `--color-primary`, `--color-on-primary`  | Header and selected tab background and text                |
+| `--color-surface`, `--color-surface-alt` | Main area, sidebar, controls and documentation backgrounds |
+| `--color-text`, `--color-muted`          | Body text, control labels and secondary text               |
+| `--color-link`, `--color-border`         | Links and control outlines                                 |
+| `--family-primary`                       | Interface font stack                                       |
+
+For example, give your library a branded header and tabs in both schemes:
 
 ```css
 :root {
-  --color-primary: #4968b2;
+  --color-primary: #35446e;
+  --color-on-primary: #fff;
   --family-primary: Georgia, serif;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-primary: #c2d4ff;
+    --color-on-primary: #192340;
+  }
+}
 ```
+
+Choose the primary and on-primary colors together. Check text contrast on the header, selected tab and sidebar links in both schemes. Aim for at least 4.5:1 for regular text and 3:1 for control boundaries against their adjoining colors. See [text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html).
 
 ### `SECTIONS`
 

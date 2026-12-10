@@ -1,4 +1,4 @@
-// a11y-dark theme
+// a11y-light and a11y-dark themes
 // Based on the Tomorrow Night Eighties theme: https://github.com/isagalaev/highlight.js/blob/master/src/styles/tomorrow-night-eighties.css
 // @author: ericwbailey
 
@@ -7,7 +7,7 @@
 /* Comment */
 .hljs-comment,
 .hljs-quote {
-    color: #d4d0ab;
+    color: light-dark(#696969, #d4d0ab);
 }
 
 /* Red */
@@ -19,7 +19,7 @@
 .hljs-selector-class,
 .hljs-regexp,
 .hljs-deletion {
-    color: #ffa07a;
+    color: light-dark(#d91e18, #ffa07a);
 }
 
 /* Orange */
@@ -31,12 +31,12 @@
 .hljs-params,
 .hljs-meta,
 .hljs-link {
-    color: #f5ab35;
+    color: light-dark(#aa5d00, #f5ab35);
 }
 
 /* Yellow */
 .hljs-attribute {
-    color: #ffd700;
+    color: light-dark(#aa5d00, #ffd700);
 }
 
 /* Green */
@@ -44,26 +44,26 @@
 .hljs-symbol,
 .hljs-bullet,
 .hljs-addition {
-    color: #abe338;
+    color: light-dark(#008000, #abe338);
 }
 
 /* Blue */
 .hljs-title,
 .hljs-section {
-    color: #00e0e0;
+    color: light-dark(#00739b, #00e0e0);
 }
 
 /* Purple */
 .hljs-keyword,
 .hljs-selector-tag {
-    color: #dcc6e0;
+    color: light-dark(#7928a1, #dcc6e0);
 }
 
 .hljs {
     display: block;
     overflow-x: auto;
-    background: #2b2b2b;
-    color: #f8f8f2;
+    background: light-dark(#fefefe, #2b2b2b);
+    color: light-dark(#545454, #f8f8f2);
     padding: 0.5em;
 }
 

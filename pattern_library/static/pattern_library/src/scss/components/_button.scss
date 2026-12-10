@@ -1,20 +1,18 @@
-@use '../config' as *;
-
 .button {
     &--resize {
-        border: 2px solid $light-grey;
-        color: $mid-grey;
+        border: 2px solid var(--color-border);
+        color: var(--color-muted);
         padding: 5px 10px;
         margin: 0 5px;
         font-weight: bold;
-        background-color: $off-white;
+        background-color: var(--color-surface-alt);
 
         &:hover {
             cursor: pointer;
         }
 
         &.is-active {
-            border: 2px solid $mid-grey;
+            border: 2px solid var(--color-muted);
         }
 
         &:last-of-type {
@@ -24,7 +22,7 @@
 
     &--close-menu {
         display: flex;
-        background-color: $off-black;
+        background-color: var(--color-text);
         align-self: stretch;
         align-items: center;
         justify-content: center;
@@ -34,7 +32,7 @@
     &__icon {
         width: 18px;
         height: 20px;
-        fill: $light-grey;
+        fill: var(--color-border);
         vertical-align: middle;
     }
 }

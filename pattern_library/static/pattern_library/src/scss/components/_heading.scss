@@ -1,11 +1,9 @@
-@use '../config' as *;
-
 .heading {
     font-size: 19px;
 
     &--iframe-size {
         font-size: 16px;
-        color: $mid-grey;
+        color: var(--color-muted);
         align-self: center;
         margin-right: 10px;
     }
@@ -15,11 +13,11 @@
         top: 20%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background: rgb(0, 0, 0, 0.78);
+        background: var(--color-text);
         padding: 20px;
         border-radius: 10px;
         font-weight: bold;
-        color: $white;
+        color: var(--color-surface);
         opacity: 0;
         pointer-events: none;
 
@@ -32,7 +30,7 @@
         }
 
         span {
-            border: 1px solid $white;
+            border: 1px solid var(--color-surface);
             padding: 10px 5px;
             margin: 0 5px;
             border-radius: 5px;

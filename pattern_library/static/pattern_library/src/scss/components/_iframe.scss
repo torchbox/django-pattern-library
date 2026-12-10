@@ -1,9 +1,7 @@
-@use '../config' as *;
-
 .iframe {
     box-sizing: content-box;
     width: 100%;
-    border: 1px solid $light-grey;
+    border: 1px solid var(--color-border);
     margin: 20px 0;
     resize: both;
     overflow: auto;
@@ -18,7 +16,7 @@
         top: 0;
         left: 0;
         height: 100%;
-        background: $white;
+        background: #fff;
         margin: 0;
         border: 0;
         resize: none;

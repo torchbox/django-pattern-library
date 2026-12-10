@@ -1,8 +1,6 @@
-@use '../config' as *;
-
 .main {
     display: block;
     padding: 20px;
-    background: $white;
+    background: var(--color-surface);
     overflow: scroll;
 }

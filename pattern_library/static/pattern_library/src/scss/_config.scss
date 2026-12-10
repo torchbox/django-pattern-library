@@ -1,5 +1,12 @@
 :root {
-    --color-primary: #248282;
+    --color-primary: light-dark(#248282, #69d8cf);
+    --color-on-primary: light-dark(#fff, #102622);
+    --color-surface: light-dark(#fff, #171b1d);
+    --color-surface-alt: light-dark(#f6f6f6, #232a2d);
+    --color-text: light-dark(#212529, #f2f5f6);
+    --color-muted: light-dark(#545b60, #c3cbce);
+    --color-border: light-dark(#737c80, #949fa4);
+    --color-link: light-dark(#0546ad, #9fcaff);
     --family-primary: -apple-system,
     blinkmacsystemfont,
     'Segoe UI',
@@ -9,13 +16,8 @@
     cantarell,
     'Helvetica Neue',
     sans-serif;
+
+    color-scheme: light dark;
 }
 
-$white: #fff;
-$off-white: #f6f6f6;
-$light-grey: #c4c4c4;
-$mid-grey: #606060;
-$off-black: #333;
-$black: #000;
-$link-color: #0001ee;
 $sidebar-width: 230px;
