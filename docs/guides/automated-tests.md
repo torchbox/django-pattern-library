@@ -211,3 +211,17 @@ module.exports = {
   urls,
 };
 ```
+
+## Discover URLs for browser checks
+
+The pattern library serves a standard XML sitemap at `sitemap.xml` under its
+URL prefix. For example, give Pa11y CI the sitemap URL
+`https://design.example.org/pattern-library/sitemap.xml` to discover the
+rendered previews for each configured section. Both Django and Jinja patterns
+appear in the sitemap. The preview URLs can be opened without the navigation UI.
+
+The absolute URLs use the scheme and host of the incoming request. Run the
+scanner against the host you intend it to visit and configure Django's
+[`ALLOWED_HOSTS`](https://docs.djangoproject.com/en/stable/ref/settings/#allowed-hosts)
+accordingly. Restrict the whole pattern library mount to the intended audience
+so the sitemap and its previews share the same access controls.

@@ -1,4 +1,5 @@
 import json
+from xml.etree import ElementTree
 
 from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import get_template
@@ -142,3 +143,27 @@ def _pattern_group_listing(group, namespace):
 def pattern_list_api(request):
     tree = get_renderer().get_pattern_templates()
     return JsonResponse(_pattern_group_listing(tree, request.resolver_match.namespace))
+
+
+def _pattern_template_names(group):
+    for template in group["templates_stored"]:
+        yield template.origin.template_name
+    for child in group["template_groups"].values():
+        yield from _pattern_template_names(child)
+
+
+@require_safe
+def sitemap(request):
+    root = ElementTree.Element(
+        "urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+    )
+    tree = get_renderer().get_pattern_templates()
+    view_name = f"{request.resolver_match.namespace}:render_pattern"
+    for template_name in dict.fromkeys(_pattern_template_names(tree)):
+        path = reverse(view_name, args=[template_name])
+        location = ElementTree.SubElement(ElementTree.SubElement(root, "url"), "loc")
+        location.text = request.build_absolute_uri(path)
+    return HttpResponse(
+        ElementTree.tostring(root, encoding="utf-8", xml_declaration=True),
+        content_type="application/xml",
+    )
