@@ -39,6 +39,30 @@ class TestGetTemplateAncestors(SimpleTestCase):
             ],
         )
 
+    def test_jinja_page(self):
+        self.assertEqual(
+            self.renderer.get_template_ancestors(
+                "patterns_jinja/pages/test_page/test_page.html"
+            ),
+            [
+                "patterns_jinja/pages/test_page/test_page.html",
+                "patterns_jinja/base_page_jinja.html",
+                "patterns_jinja/base_jinja.html",
+            ],
+        )
+
+    def test_jinja_parent_template_from_variable(self):
+        self.assertEqual(
+            self.renderer.get_template_ancestors(
+                "patterns_jinja/components/test_extends/extended.html",
+                context={"parent_template_name": "patterns_jinja/base_jinja.html"},
+            ),
+            [
+                "patterns_jinja/components/test_extends/extended.html",
+                "patterns_jinja/base_jinja.html",
+            ],
+        )
+
     def test_parent_template_from_variable(self):
         self.assertEqual(
             self.renderer.get_template_ancestors(

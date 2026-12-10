@@ -312,7 +312,7 @@ class JinjaTemplateRenderer:
         and followed by the names of any templates that extends until
         the most extended template is reached.
         """
-        from jinja2.nodes import Extends
+        from jinja2 import nodes
 
         if ancestors is None:
             ancestors = [template_name]
@@ -322,12 +322,24 @@ class JinjaTemplateRenderer:
 
         pattern_template = get_template(template_name)
         environment = pattern_template.template.environment
-        nodelist = environment.parse(pattern_template.template.name)
-        parent_template_name = nodelist.find(Extends)
-        if parent_template_name:
-            ancestors.append(parent_template_name)
-            cls.get_template_ancestors(
-                parent_template_name, context=context, ancestors=ancestors
-            )
+        source = environment.loader.get_source(environment, template_name)[0]
+        extends_node = environment.parse(source).find(nodes.Extends)
+        if extends_node is None:
+            return ancestors
 
+        if isinstance(extends_node.template, nodes.Name):
+            parent_template_name = context.get(extends_node.template.name)
+        else:
+            try:
+                parent_template_name = extends_node.template.as_const()
+            except nodes.Impossible:
+                return ancestors
+
+        if not isinstance(parent_template_name, str):
+            return ancestors
+
+        ancestors.append(parent_template_name)
+        cls.get_template_ancestors(
+            parent_template_name, context=context, ancestors=ancestors
+        )
         return ancestors
