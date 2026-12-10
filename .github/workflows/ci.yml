@@ -4,6 +4,8 @@ on:
     branches:
       - main
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,23 +18,37 @@ jobs:
           - python: '3.11'
             resolution: lowest-direct
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: extractions/setup-just@v4.0.0
+        with:
+          just-version: 1.59.0
       - run: just test-deps "${{ matrix.python }}" "${{ matrix.resolution }}"
   build_site:
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
-      - uses: actions/setup-node@v6.5.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v4.3.0
+      - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - uses: extractions/setup-just@v4.0.0
+        with:
+          just-version: 1.59.0
       - run: uv sync --locked
+      - run: uv run --locked zizmor --format=github .github/workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: just lint
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: just test-browser
@@ -58,8 +74,8 @@ jobs:
       - run: uv version --frozen 0.0.0.dev0
       - run: uv build
       - run: mv dist site
-      - uses: actions/configure-pages@v4.0.0
-      - uses: actions/upload-pages-artifact@v3.0.1
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: site
   deploy_site:
@@ -73,5 +89,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
-      - uses: actions/deploy-pages@v4.0.5
+      - uses: actions/deploy-pages@v5.0.1
         id: deployment
