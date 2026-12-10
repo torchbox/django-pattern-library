@@ -19,6 +19,11 @@
     "indentStyle": "space",
     "useEditorconfig": true
   },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    }
+  },
   "javascript": {
     "formatter": {
       "quoteStyle": "single"
