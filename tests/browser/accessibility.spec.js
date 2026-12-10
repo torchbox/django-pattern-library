@@ -1,12 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-// macOS WebKit uses Option+Tab to include links in keyboard navigation.
-function nextControl(browserName) {
-    return browserName === 'webkit' && process.platform === 'darwin'
-        ? 'Alt+Tab'
-        : 'Tab';
-}
+import { nextControl } from './keyboard.js';
 
 test('keyboard users can bypass navigation and select pattern panels', async ({
     page,
