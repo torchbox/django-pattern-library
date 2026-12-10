@@ -33,6 +33,7 @@
             > a {
                 color: var(--color-on-primary);
                 background-color: var(--color-primary);
+                text-decoration: underline;
             }
         }
 
@@ -43,14 +44,6 @@
                     var(--color-primary),
                     var(--color-surface-alt) 65%
                 );
-        }
-    }
-
-    &__item {
-        display: none;
-
-        &--active {
-            display: block;
         }
     }
 

@@ -2,7 +2,7 @@
     background-color: var(--color-primary);
     display: flex;
     align-items: center;
-    height: 45px;
+    min-height: 45px;
     grid-column: 1 / span 2;
 
     &__title {

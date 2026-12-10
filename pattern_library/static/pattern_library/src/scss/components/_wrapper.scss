@@ -1,6 +1,5 @@
 .wrapper {
     display: flex;
-    height: 100%;
 
     &--pattern-header {
         display: block;
@@ -9,11 +8,14 @@
 
         @media only screen and (min-width: 1010px) {
             display: flex;
-            overflow: hidden;
+            gap: 10px;
         }
     }
 
     &--resize-buttons {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 5px;
         margin-top: 20px;
 
         @media only screen and (min-width: 1010px) {

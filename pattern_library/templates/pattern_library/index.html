@@ -24,10 +24,10 @@
         {% block custom_pattern_header %}
         {% endblock %}
 
-        <iframe class="iframe js-iframe is-animatable" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="Iframe pattern"></iframe>
+        <iframe class="iframe js-iframe is-animatable" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="{{ pattern_name }} preview"></iframe>
 
         <div class="tabbed-content">
-            <ul class="tabbed-content__list">
+            <ul class="tabbed-content__list" aria-label="Pattern information">
                 <li class="tabbed-content__heading tabbed-content__heading--active">
                     <a href="#tab-1">Template docs</a>
                 </li>

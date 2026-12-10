@@ -52,6 +52,29 @@ a {
     background: var(--color-surface-alt);
 }
 
+.skip-link {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    padding: 8px;
+    background: var(--color-surface);
+    z-index: 1;
+
+    &:not(:focus) {
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+    }
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px var(--color-surface);
+}
+
 .sr-only {
     position: absolute;
     width: 1px;
