@@ -103,7 +103,7 @@ For a sidebar change, expand a group with the keyboard, follow a pattern, then u
 Install the browser after the first `just install` and again when Playwright requests a new browser revision. On Linux, add `--with-deps` to install system dependencies.
 
 ```sh
-pnpm exec playwright install --only-shell chromium
+pnpm exec playwright install chromium
 just test-browser
 ```
 
