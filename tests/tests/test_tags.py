@@ -81,6 +81,9 @@ class TagsTestCase(SimpleTestCase):
                             "patterns/atoms/default.html": "{% load test_tags %}{% default_html_tag %}",
                             "patterns/atoms/default.yaml": "tags:\n  default_html_tag:",
                             "patterns/atoms/includes_default.html": '{% include "patterns/atoms/default.html" %}',
+                            "patterns/atoms/empty_tags.html": "{% load test_tags %}{% default_html_tag %}",
+                            "patterns/atoms/empty_tags.yaml": "tags:",
+                            "patterns/atoms/includes_empty_tags.html": '{% include "patterns/atoms/empty_tags.html" %}',
                         },
                     )
                 ],
@@ -98,6 +101,12 @@ class IncludedTagOverridesTestCase(SimpleTestCase):
 
     def test_null_tag_section_uses_registered_default(self):
         for name in ("default", "includes_default"):
+            with self.subTest(name=name):
+                output = render_pattern(None, f"patterns/atoms/{name}.html")
+                self.assertEqual(output, "https://potato.com")
+
+    def test_empty_tags_mapping_uses_registered_default(self):
+        for name in ("empty_tags", "includes_empty_tags"):
             with self.subTest(name=name):
                 output = render_pattern(None, f"patterns/atoms/{name}.html")
                 self.assertEqual(output, "https://potato.com")

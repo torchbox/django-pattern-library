@@ -138,7 +138,7 @@ def get_pattern_context(template_name, *, for_include=False):
     mark_context_strings_safe(context)
     if for_include:
         context[get_pattern_context_var_name()] = True
-        context[INCLUDED_TAG_OVERRIDES] = (template_name, config.get("tags", {}))
+        context[INCLUDED_TAG_OVERRIDES] = (template_name, config.get("tags") or {})
 
     return context
 
@@ -165,7 +165,7 @@ def render_pattern(request, template_name, allow_non_patterns=False, config=None
         config = get_pattern_config(template_name)
 
     context = config.get("context", {})
-    tags = config.get("tags", {})
+    tags = config.get("tags") or {}
     mark_context_strings_safe(context)
     context[get_pattern_context_var_name()] = True
     context["__pattern_library_tag_overrides"] = tags
