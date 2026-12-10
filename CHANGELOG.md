@@ -14,6 +14,7 @@
 
 ### Fixed
 
+- Improve contrast for the default library header and keep iframe dimensions and preset selection in sync when resizing ([#99](https://github.com/torchbox/django-pattern-library/issues/99), [#102](https://github.com/torchbox/django-pattern-library/issues/102)).
 - Fix duplicate main landmarks on demo search pages and Jinja page bases, and keep generated sprite lists inside the main landmark ([#300](https://github.com/torchbox/django-pattern-library/issues/300), [#304](https://github.com/torchbox/django-pattern-library/issues/304), [#323](https://github.com/torchbox/django-pattern-library/issues/323), [#327](https://github.com/torchbox/django-pattern-library/issues/327))
 - Change the way template directories are determined to work with Jinja2 APP_DIRS deployments ([#269](https://github.com/torchbox/django-pattern-library/issues/269))
 - Fix heading order and landmark uniqueness in the pattern library UI ([#279](https://github.com/torchbox/django-pattern-library/issues/279), [#280](https://github.com/torchbox/django-pattern-library/issues/280))
