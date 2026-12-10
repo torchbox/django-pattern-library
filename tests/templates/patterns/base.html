@@ -9,10 +9,9 @@
         <link rel="stylesheet" href="{% static 'main.css' %}">
     </head>
     <body>
-        {% include "patterns/atoms/sprites/sprites.html" %}
-
         <main>
             {% block content %}{{ pattern_library_rendered_pattern }}{% endblock %}
+            {% include "patterns/atoms/sprites/sprites.html" %}
         </main>
         <script src="{% static 'main.js' %}"></script>
     </body>

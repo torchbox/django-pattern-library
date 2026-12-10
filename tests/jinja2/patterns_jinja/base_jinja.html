@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="{{ static('main.css') }}">
     </head>
     <body>
+        {% include "patterns_jinja/components/sprites/sprites.html" without context %}
         <main>
             {% block content %}{% endblock %}
         </main>

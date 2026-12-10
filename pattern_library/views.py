@@ -14,7 +14,6 @@ from pattern_library.exceptions import PatternLibraryEmpty, TemplateIsNotPattern
 from pattern_library.utils import (
     get_pattern_config,
     get_pattern_config_str,
-    get_pattern_context,
     get_pattern_markdown,
     get_renderer,
     get_sections,
@@ -84,21 +83,15 @@ class RenderPatternView(TemplateView):
 
     @method_decorator(xframe_options_sameorigin)
     def get(self, request, pattern_template_name=None):
-        renderer = get_renderer()
-        pattern_template_ancestors = renderer.get_template_ancestors(
-            pattern_template_name,
-            context=get_pattern_context(self.kwargs["pattern_template_name"]),
-        )
-        pattern_is_fragment = set(pattern_template_ancestors).isdisjoint(
-            set(get_base_template_names())
-        )
-
+        ancestors = []
         try:
-            rendered_pattern = render_pattern(request, pattern_template_name)
+            rendered_pattern = render_pattern(
+                request, pattern_template_name, ancestors=ancestors
+            )
         except TemplateIsNotPattern:
             raise Http404
 
-        if pattern_is_fragment:
+        if set(ancestors).isdisjoint(get_base_template_names()):
             context = self.get_context_data()
             context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
             return self.render_to_response(context)

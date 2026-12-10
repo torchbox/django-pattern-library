@@ -6,6 +6,8 @@ from pathlib import Path
 from django.core.management import call_command
 from django.test import SimpleTestCase
 
+from bs4 import BeautifulSoup
+
 
 class RenderPatternsTests(SimpleTestCase):
     """Tests of the render_pattern command’s output, based on the test project’s templates"""
@@ -80,17 +82,9 @@ patterns/atoms/icons/icon.html
         self.assertIn(
             "Writing fragment patterns wrapped in base template", stderr.getvalue()
         )
-        # Only testing a small subset of the output just to show patterns are wrapped.
-        self.assertIn(
-            """<svg class="icon icon--close" aria-hidden="true" focusable="false">
-    <use xlink:href="#close"></use>
-</svg>
 
-        </main>
-        <script src="/static/main.js"></script>
-    </body>
-</html>""",
-            stdout.getvalue(),
+        self.assertIn(
+            '<main>\n            <svg class="icon icon--close"', stdout.getvalue()
         )
 
     def test_saves_with_template_filename(self):
@@ -136,6 +130,31 @@ class RenderPatternsFileSystemTests(SimpleTestCase):
         )
         subfolders = Path(self.output).iterdir()
         self.assertIn("atoms", [p.name for p in subfolders])
+
+    def test_exported_sprite_preview(self):
+        for wrap in (False, True):
+            with self.subTest(wrap=wrap):
+                call_command(
+                    "render_patterns",
+                    output=self.output,
+                    wrap_fragments=wrap,
+                    verbosity=0,
+                )
+                for section in ("atoms", "jinja"):
+                    with self.subTest(section=section):
+                        html = Path(
+                            self.output, section, "sprites/sprites.html"
+                        ).read_text()
+                        soup = BeautifulSoup(html, "html.parser")
+                        container = soup.main if wrap else soup
+                        preview = container.find("template")
+                        self.assertIsNotNone(preview)
+                        self.assertIsNotNone(
+                            preview.find_previous_sibling("svg").find(
+                                "symbol", id="close"
+                            )
+                        )
+                        self.assertIsNotNone(preview.find_next_sibling("script"))
 
     def test_outputs_html(self):
         stdout = io.StringIO()

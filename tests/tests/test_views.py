@@ -1,8 +1,11 @@
 from importlib import import_module, reload
+from tempfile import TemporaryDirectory
 
+from django.conf import settings
 from django.test import SimpleTestCase
 
 from bs4 import BeautifulSoup
+from jinja2 import DictLoader, Environment, ModuleLoader
 
 from pattern_library.context_modifiers import registry
 
@@ -218,6 +221,65 @@ class ViewsTestCase(SimpleTestCase):
                 mains = soup.find_all("main")
                 self.assertEqual(len(mains), 1)
                 self.assertIsNone(mains[0].find_parent("main"))
+
+    def test_jinja_accordion_icons_have_symbols(self):
+        response = self.client.get(
+            reverse(
+                "pattern_library:render_pattern",
+                kwargs={
+                    "pattern_template_name": "patterns_jinja/pages/test_page/test_page.html"
+                },
+            )
+        )
+        soup = BeautifulSoup(response.content, "html.parser")
+        icons = soup.select("button .accordion__icon use")
+        self.assertEqual(len(icons), 4)
+        for icon in icons:
+            self.assertIsNotNone(soup.find("symbol", id=icon["xlink:href"][1:]))
+
+    def test_jinja_conditional_inheritance_with_source_and_compiled_loaders(self):
+        name = "patterns_jinja/pages/conditional.html"
+        # The Django backend also has patterns/base_page.html and takes precedence
+        # for top-level lookups. Only the Jinja copy belongs in this render.
+        source = DictLoader(
+            {
+                name: '{% if request.GET.full %}{% extends "patterns/base_page.html" %}{% endif %}'
+                '{% block content %}{% include "included.html" %}{% endblock %}',
+                "patterns/base_page.html": "<title>Jinja layout</title><main>{% block content %}{% endblock %}</main>",
+                "included.html": '{% extends "included-base.html" %}',
+                "included-base.html": "<p>Included content</p>",
+            }
+        )
+        url = reverse(
+            "pattern_library:render_pattern", kwargs={"pattern_template_name": name}
+        )
+        config = {
+            **settings.PATTERN_LIBRARY,
+            "BASE_TEMPLATE_NAMES": ["patterns/base_page.html", "included-base.html"],
+        }
+        with TemporaryDirectory() as compiled:
+            Environment(loader=source).compile_templates(
+                compiled, zip=None, ignore_errors=False
+            )
+            for loader in (source, ModuleLoader(compiled)):
+                backend = {
+                    "BACKEND": "django.template.backends.jinja2.Jinja2",
+                    "OPTIONS": {"loader": loader},
+                }
+                with self.subTest(loader=type(loader).__name__), self.settings(
+                    TEMPLATES=[settings.TEMPLATES[0], backend], PATTERN_LIBRARY=config
+                ):
+                    for query, title in [
+                        ({"full": "1"}, "Jinja layout"),
+                        ({}, "Fragment"),
+                    ]:
+                        response = self.client.get(url, query)
+                        soup = BeautifulSoup(response.content, "html.parser")
+                        self.assertEqual(soup.title.get_text(), title)
+                        self.assertEqual(len(soup.select("main")), 1)
+                        self.assertEqual(
+                            soup.select_one("main p").get_text(), "Included content"
+                        )
 
     def test_fragments(self):
         for template_name in [
