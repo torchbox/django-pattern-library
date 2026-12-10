@@ -1,12 +1,9 @@
 from functools import partial, wraps
-from typing import Callable, ParamSpec, TypeVar, overload
+from typing import Any, Callable
 
 from yaml.constructor import ConstructorError
 from yaml.loader import FullLoader
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
-
-P = ParamSpec("P")
-R = TypeVar("R")
 
 
 # Define our own yaml loader so we can register constructors on it without
@@ -40,27 +37,9 @@ def _yaml_tag_constructor(fn):
     return constructor
 
 
-@overload
 def register_yaml_tag(
-    fn: Callable[P, R], name: str | None = None
-) -> Callable[P, R]: ...
-
-
-@overload
-def register_yaml_tag(
-    fn: str, name: None = None
-) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
-
-
-@overload
-def register_yaml_tag(
-    fn: None = None, name: str | None = None
-) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
-
-
-def register_yaml_tag(
-    fn: Callable[P, R] | str | None = None, name: str | None = None
-) -> Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]:
+    fn: Callable[..., Any] | str | None = None, name: str | None = None
+) -> Callable[..., Any]:
     """
     Register the given function as a custom (local) YAML tag under the given name.
     """
