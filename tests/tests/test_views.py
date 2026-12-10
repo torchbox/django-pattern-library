@@ -266,8 +266,12 @@ class ViewsTestCase(SimpleTestCase):
                     "BACKEND": "django.template.backends.jinja2.Jinja2",
                     "OPTIONS": {"loader": loader},
                 }
-                with self.subTest(loader=type(loader).__name__), self.settings(
-                    TEMPLATES=[settings.TEMPLATES[0], backend], PATTERN_LIBRARY=config
+                with (
+                    self.subTest(loader=type(loader).__name__),
+                    self.settings(
+                        TEMPLATES=[settings.TEMPLATES[0], backend],
+                        PATTERN_LIBRARY=config,
+                    ),
                 ):
                     for query, title in [
                         ({"full": "1"}, "Jinja layout"),
