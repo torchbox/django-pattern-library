@@ -130,3 +130,7 @@ html {
         1px 1.5em;
     background-repeat: no-repeat;
 }
+
+.icon-sprite {
+    display: none;
+}
