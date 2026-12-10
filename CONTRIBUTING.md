@@ -66,6 +66,11 @@ with `just test-deps 3.11 lowest-direct` or `just test-deps 3.15 highest`.
 Each run resolves the requirements from `pyproject.toml` in a fresh environment. Commit updates to `uv.lock` and `pnpm-lock.yaml` with their
 respective manifests.
 
+When changing GitHub Actions dependencies, run `gh actions-lock` and commit
+`.github/workflows/actions.lock` with the workflows. Install the CLI extension
+with `gh extension install github/gh-actions-lock`. Use `gh actions-lock --verify`
+to check the pins.
+
 ## Writing tests
 
 There is a simple test pattern library app in the `tests/` folder. Test modules live in `tests/tests/`. Add a regression test there when fixing a bug. The templates under `tests/templates/` and `tests/jinja2/` are shared with the demo app.
