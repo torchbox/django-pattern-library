@@ -72,6 +72,17 @@ def order_dict(dictionary, key_sort=None):
     return dict(values)
 
 
+def sort_pattern_entries(group):
+    group["templates_stored"].sort(
+        key=lambda template: (
+            str(template.pattern_name).casefold(),
+            template.pattern_filename,
+        )
+    )
+    for subgroup in group["template_groups"].values():
+        sort_pattern_entries(subgroup)
+
+
 def get_template_dirs():
     template_dirs = [
         d for engines in settings.TEMPLATES for d in engines.get("DIRS", [])
@@ -223,7 +234,9 @@ class TemplateRenderer:
 
                     templates_to_store["templates_stored"].extend(found_templates)
 
-        # Order the templates alphabetically
+        sort_pattern_entries(templates)
+
+        # Order the immediate groups within each section alphabetically
         for templates_objs in templates["template_groups"].values():
             templates_objs["template_groups"] = order_dict(
                 templates_objs["template_groups"]
