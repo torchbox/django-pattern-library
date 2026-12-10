@@ -33,9 +33,9 @@ documentation = "https://torchbox.github.io/django-pattern-library/"
 "Issues" = "https://github.com/torchbox/django-pattern-library/issues"
 
 [dependency-groups]
-test = ["beautifulsoup4", "coverage", "jinja2"]
+test = ["beautifulsoup4", "coverage", "hypothesis", "jinja2"]
 dev = [
-  {include-group = "test"}, "prek", "ruff",
+  {include-group = "test"}, "import-linter>=2.17", "prek", "ruff", "ty>=1.4",
   "mkdocs>=1.6.1", "mkdocs-material>=9", "pymdown-extensions",
   "mkdocs-git-revision-date-plugin", "mkdocs-redirects", "mkdocs-llmstxt-md",
 ]
@@ -54,7 +54,7 @@ extend-exclude = ["local", "*.md"]
 line-length = 88
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I", "C90"]
+select = ["E4", "E7", "E9", "F", "I", "B006", "B904", "C90"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 13

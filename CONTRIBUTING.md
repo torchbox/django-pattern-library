@@ -55,9 +55,10 @@ second terminal when editing frontend assets. Vite writes `bundle.js` and `bundl
 
 ## Checks and documentation
 
-- `just test` runs the Django test suite and a dry run of the static pattern export.
+- `just test` runs the Django suite, including Hypothesis properties, and a dry run of the static pattern export.
 - `just format` applies Biome to web sources and Ruff to Python. Django templates retain their hand-written formatting.
-- `just lint` checks formatting, Python lint rules and stylesheet rules. Setup installs prek hooks for changed files. Use `uv run prek run --all-files` to check the whole repository.
+- `just lint` runs Ruff, ty, Import Linter, Biome and Stylelint. The prek hooks run formatting and lint checks for changed files.
+- `just test-browser` builds the assets and runs the Playwright interaction and axe accessibility tests against a local Django server. Install Chromium once as described below.
 - `just docs` builds the MkDocs site in strict mode. Use `uv run mkdocs serve` to preview changes on port 8001.
 
 Development defaults to Python 3.15. CI tests the minimum direct runtime dependencies on Python 3.11 and the
@@ -99,30 +100,24 @@ Use `just build` and `just serve`. Open `/pattern/patterns/molecules/button/butt
 
 For a sidebar change, expand a group with the keyboard, follow a pattern, then use Back and check focus, selection and expanded state. For a viewport change, use a preset and the drag handle, and compare the displayed dimensions with the iframe's actual viewport. Repeat affected mobile controls at a narrow width. For automated accessibility scans, report the shell and the demo page separately. Include the browser, viewport, interaction and any manual keyboard or screen-reader observations in the pull request.
 
-Playwright can replay these steps locally. With the demo server running, this optional smoke check opens a detail page, selects a tab and verifies that its source panel is visible:
+Install the browser after the first `just install` and again when Playwright requests a new browser revision. On Linux, add `--with-deps` to install system dependencies.
 
 ```sh
-uv run --locked --with playwright playwright install chromium --only-shell
-uv run --locked --with playwright python - <<'PY'
-from playwright.sync_api import expect, sync_playwright
-
-with sync_playwright() as playwright:
-    browser = playwright.chromium.launch()
-    page = browser.new_page()
-    page.goto("http://127.0.0.1:8000/pattern/patterns/molecules/button/button.html")
-    page.get_by_role("link", name="Template source").click()
-    expect(page.locator("#tab-3")).to_be_visible()
-    browser.close()
-PY
+pnpm exec playwright install --only-shell chromium
+just test-browser
 ```
 
-### Exploring types, imports and generated test cases
+The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain traces under `test-results/`. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
 
-These are optional local checks. The repository's required checks are listed above.
+### Type and import checks
 
-- **Type checking.** After `uv sync --locked`, run `uvx ty check --python .venv pattern_library`. For a focused change, replace the package path with the module path and compare diagnostics on the base and feature branches with the same ty version. Useful starting points are optional context modifiers, template configuration and the interfaces between a renderer and its callers.
-- **Imports.** Ruff's `I` rules already check import order. When proposing a dependency between modules, keep the reusable rendering code callable by both HTTP views and the export command. An Import Linter contract can verify this direction and catch an indirect dependency on a view, URLconf or test fixture.
-- **Property-based tests.** Use Hypothesis when many valid inputs should satisfy one rule. For example, permuting the same named patterns in a section should yield the same ordered navigation links, including when two display names differ only by case. Generate distinct filenames and repeat display names, then check the ordered result. Keep a minimized real failure as an explicit regression example. A local experiment can use `uv run --locked --with hypothesis python path/to/experiment.py`.
+Run `uv run ty check --error-on-warning` to check the installed library's Python source. Check a single changed module during development with `uv run ty check pattern_library/context_modifiers.py`. When Django and Jinja return dynamic values, narrow the type at the point where the code knows what it received. For a public decorator, preserve the callable signature through registration and exercise its supported calling forms in a runtime test.
+
+Run `uv run lint-imports` to check the dependency graph. The packaged app must be usable independently of the demo/test project. Rendering modules can be called by HTTP views and the export command and must remain independent of those entry points. Import Linter checks transitive dependencies as well as direct imports. Ruff's `I` rules handle import ordering.
+
+### Property-based tests
+
+Use Hypothesis when a rule should hold across a range of realistic inputs. For example, permuting the same named patterns in a section should produce the same ordered navigation links, including when two display names differ only by case. Generate distinct filenames and repeated display names, then assert against the expected ordering. Use `@example` to retain a minimized regression alongside the generated cases. Add the test under `tests/tests/` so `just test` and the dependency matrix exercise it with the normal Django runner.
 
 ## Code review
 

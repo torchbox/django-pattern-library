@@ -88,8 +88,8 @@ class RenderPatternView(TemplateView):
             rendered_pattern = render_pattern(
                 request, pattern_template_name, ancestors=ancestors
             )
-        except TemplateIsNotPattern:
-            raise Http404
+        except TemplateIsNotPattern as exc:
+            raise Http404 from exc
 
         if set(ancestors).isdisjoint(get_base_template_names()):
             context = self.get_context_data()
@@ -109,7 +109,7 @@ def render_pattern_api(request):
         rendered_pattern = render_pattern(
             request, template_name, allow_non_patterns=False, config=config
         )
-    except TemplateIsNotPattern:
-        raise Http404
+    except TemplateIsNotPattern as exc:
+        raise Http404 from exc
 
     return HttpResponse(rendered_pattern)

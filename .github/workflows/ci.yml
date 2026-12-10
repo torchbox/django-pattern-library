@@ -34,7 +34,16 @@ jobs:
       - uses: extractions/setup-just@v4.0.0
       - run: uv sync --locked
       - run: just lint
-      - run: just build
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: just test-browser
+        id: browser
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure() && steps.browser.outcome == 'failure'
+        with:
+          name: playwright-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: uv run django-admin runserver --settings=tests.settings.production --pythonpath=. &
       # Docs website build.
       - run: uv run mkdocs build --strict
