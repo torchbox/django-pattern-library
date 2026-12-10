@@ -128,7 +128,8 @@ test_python:
     - python manage.py collectstatic --verbosity 0 --noinput --clear
 
     # Render all django-pattern-library patterns, saving a list of the rendered files.
-    - python manage.py render_patterns --wrap-fragment 2>&1 >/dev/null | tee dpl-list.txt
+    - set -o pipefail
+    - python manage.py render_patterns --wrap-fragments 2>&1 >/dev/null | tee dpl-list.txt
     - mv dpl-list.txt dpl-rendered-patterns && cp -R static dpl-rendered-patterns/static && mv dpl-rendered-patterns ../dpl-rendered-patterns
   artifacts:
     name: 'test_patterns-$CI_JOB_ID'
