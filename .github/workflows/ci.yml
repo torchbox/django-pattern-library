@@ -25,7 +25,7 @@ jobs:
             django: https://github.com/django/django/archive/main.zip
     steps:
       - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv python install "${{ matrix.python }}"
       - run: uv sync --locked --python "${{ matrix.python }}"
       - run: uv pip install "${{ matrix.django }}"
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
