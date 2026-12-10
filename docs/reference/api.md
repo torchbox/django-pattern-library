@@ -71,6 +71,33 @@ PATTERN_LIBRARY = {
 }
 ```
 
+### `SITE_TITLE`
+
+Sets the pattern library’s page title and header text. Defaults to `"Django Pattern Library"`.
+
+### `CUSTOM_CSS`
+
+Set a static file path, or a list or tuple of paths, to style the pattern library interface.
+Django resolves each path with its static file storage. The default is `None`.
+The base template loads the stylesheets in the given order after the bundled CSS and before the `custom_extra_css` block.
+
+```python
+PATTERN_LIBRARY = {
+    "SITE_TITLE": "Project design system",
+    "CUSTOM_CSS": ["css/brand.css", "css/pattern-library.css"],
+}
+```
+
+Set these properties in your stylesheet to change the primary color and font family.
+Patterns inside the preview iframe load their own stylesheets.
+
+```css
+:root {
+  --color-primary: #4968b2;
+  --family-primary: Georgia, serif;
+}
+```
+
 ### `SECTIONS`
 
 `SECTIONS` controls the groups of templates that appear in the navigation.

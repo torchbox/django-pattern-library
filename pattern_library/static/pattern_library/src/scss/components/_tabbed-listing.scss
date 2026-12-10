@@ -19,7 +19,11 @@
             padding: 12px 0;
             display: block;
             width: 100%;
-            background-color: color.adjust($color-primary, $lightness: 30%);
+            background-color: color-mix(
+                in srgb,
+                var(--color-primary),
+                $white 55%
+            );
             text-decoration: none;
             transition:
                 color 0.25s ease,
@@ -27,20 +31,20 @@
 
             &:hover {
                 color: $black;
-                background-color: $color-primary;
+                background-color: var(--color-primary);
             }
         }
 
         &--active {
             > a {
                 color: $black;
-                background-color: $color-primary;
+                background-color: var(--color-primary);
             }
         }
 
         &:not(:last-child) {
             border-right: 1px solid
-                color.adjust($color-primary, $lightness: 20%);
+                color-mix(in srgb, var(--color-primary), $white 36%);
         }
     }
 

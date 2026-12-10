@@ -35,6 +35,8 @@ DEFAULT_SETTINGS = {
         ("templates", ["patterns/templates"]),
         ("pages", ["patterns/pages"]),
     ),
+    "CUSTOM_CSS": None,
+    "SITE_TITLE": "Django Pattern Library",
 }
 
 

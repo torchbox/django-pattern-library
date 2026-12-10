@@ -1,8 +1,6 @@
-// Overwrite the title, main colour and font family here
-$site-title: 'Django Pattern Library';
-$color-primary: #34b2b2;
-$family-primary:
-    -apple-system,
+:root {
+    --color-primary: #34b2b2;
+    --family-primary: -apple-system,
     blinkmacsystemfont,
     'Segoe UI',
     roboto,
@@ -11,8 +9,8 @@ $family-primary:
     cantarell,
     'Helvetica Neue',
     sans-serif;
+}
 
-// $color--primary + $family--primary are in _config.scss
 $white: #fff;
 $off-white: #f6f6f6;
 $light-grey: #c4c4c4;

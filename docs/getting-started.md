@@ -91,6 +91,8 @@ PATTERN_LIBRARY = {
     # BASE_TEMPLATE_NAMES is a "page" and will be rendered as-is without being wrapped.
     "BASE_TEMPLATE_NAMES": ["patterns/base_page.html"],
     "TEMPLATE_SUFFIX": ".html",
+    "CUSTOM_CSS": None,
+    "SITE_TITLE": "Django Pattern Library",
     # SECTIONS controls the groups of templates that appear in the navigation. The keys
     # are the group titles and the value are lists of template name prefixes that will
     # be searched to populate the groups.
@@ -200,6 +202,8 @@ And that’s it! Our `quote_block` should finally appear in the pattern library,
 ![Screenshot of the quote_block template](images/getting-started/getting-started-complete.png)
 
 ## Customisation
+
+To change the library title or load a project stylesheet, set [`SITE_TITLE`](./reference/api.md#site_title) or [`CUSTOM_CSS`](./reference/api.md#custom_css).
 
 If you need to make any customisations to the pattern library markup, some custom blocks are provided to make this easier and avoid you having to copy the entire template file into your project.
 
