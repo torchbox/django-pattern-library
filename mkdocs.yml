@@ -46,6 +46,8 @@ plugins:
           - recipes/*.md
         'Reference':
           - reference/*.md
+        'Implementation examples':
+          - community/implementation-examples.md
 nav:
   - 'Home': 'index.md'
   - 'Getting started': 'getting-started.md'
@@ -72,6 +74,7 @@ nav:
       - 'Concepts': 'reference/concepts.md'
       - 'Known issues': 'reference/known-issues.md'
   - 'Community':
+      - 'Implementation examples': 'community/implementation-examples.md'
       - 'Support': 'community/support.md'
       - 'Related projects': 'community/related-projects.md'
       - 'Code of conduct': 'community/code-of-conduct.md'

@@ -76,6 +76,18 @@ When changing GitHub Actions dependencies, run `gh actions-lock` and commit
 with `gh extension install github/gh-actions-lock`. Use `gh actions-lock --verify`
 to check the pins.
 
+### Finding implementation examples
+
+Start with the [GitHub dependents list](https://github.com/torchbox/django-pattern-library/network/dependents). To look for additional projects in an organization, search its code for the package name and check the repository metadata. For example:
+
+```sh
+gh search code django-pattern-library --owner torchbox --limit 100 \
+  --json repository --jq '.[].repository.nameWithOwner' | sort -u
+gh api repos/torchbox/torchbox.com --jq '{full_name, fork, archived, default_branch}'
+```
+
+Inspect the default branch for a pattern template and its companion YAML, a tag override, or a test or story that renders a pattern. For a fork, check its upstream repository. Link the specific file or directory at the reviewed commit from the [implementation examples](docs/community/implementation-examples.md), with a short description of what readers can learn from it.
+
 ## Writing tests
 
 There is a simple test pattern library app in the `tests/` folder. Test modules live in `tests/tests/`. Add a regression test there when fixing a bug. The templates under `tests/templates/` and `tests/jinja2/` are shared with the demo app.

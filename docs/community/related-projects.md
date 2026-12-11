@@ -28,13 +28,7 @@ Tooling leveraging component-driven development:
 
 Here are open-source projects that maintain pattern libraries for Django.
 
-With `django-pattern-library`:
-
-- [Wagtail](https://github.com/wagtail/wagtail)
-- [rca.ac.uk](https://github.com/torchbox/rca-wagtail-2019)
-- [torchbox.com](https://github.com/torchbox/wagtail-torchbox)
-- [buckinghamshire.gov.uk](https://github.com/Buckinghamshire-Digital-Service/buckinghamshire-council)
-- [Big Peach - PyATL meetup management system](https://github.com/pyatl/big-peach)
+For projects using `django-pattern-library`, see the [implementation examples](implementation-examples.md).
 
 Without `django-pattern-library`:
 
