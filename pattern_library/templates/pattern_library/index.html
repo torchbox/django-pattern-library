@@ -29,7 +29,9 @@
         {% block custom_pattern_header %}
         {% endblock %}
 
-        <iframe class="iframe js-iframe is-animatable" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="Iframe pattern"></iframe>
+        <div class="iframe-resizer is-animatable">
+            <iframe class="iframe js-iframe" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="{{ pattern_name }} preview"></iframe>
+        </div>
 
         <div class="tabbed-content">
             <ul class="tabbed-content__list" aria-label="Pattern information">
