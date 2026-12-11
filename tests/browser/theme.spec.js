@@ -12,6 +12,18 @@ for (const [scheme, background, brand] of [
             'background-color',
             background,
         );
+        // Default browser placeholder styles can lack contrast in dark mode.
+        const search = page.getByRole('textbox', {
+            name: 'Search pattern library',
+        });
+        await expect(search).toHaveCSS('background-color', background);
+        const placeholder = await search.evaluate(
+            (input) => getComputedStyle(input, '::placeholder').color,
+        );
+        await expect(page.locator('.heading--iframe-size')).toHaveCSS(
+            'color',
+            placeholder,
+        );
         // Include the active sidebar group and syntax-highlighted YAML in the scan.
         await page.getByText('Template config', { exact: true }).click();
         const shell = new AxeBuilder({ page }).exclude('iframe');
