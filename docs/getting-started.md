@@ -199,6 +199,26 @@ And that’s it! Our `quote_block` should finally appear in the pattern library,
 
 ![Screenshot of the quote_block template](images/getting-started/getting-started-complete.png)
 
+## Using patterns in your project
+
+Patterns are ordinary Django templates: use the same component templates in your
+application that you preview in the pattern library. The YAML context supplies mock
+data for pattern-library rendering; it does not supply data to your normal Django
+views. Pass application data from your view's context instead.
+
+For example, if your view supplies a `testimonial` object with `quote` and
+`attribution` attributes, include the `quote_block` component in a project template:
+
+```html
+{% include "patterns/molecules/quote_block/quote_block.html" with quote=testimonial.quote attribution=testimonial.attribution %}
+```
+
+This renders the component with the current testimonial rather than the YAML's
+sample quotation. Its template must be available to your project's template
+loaders, and your application must load any CSS or JavaScript the component needs.
+See Django's [include tag documentation](https://docs.djangoproject.com/en/5.2/ref/templates/builtins/#include)
+for passing context and using `only` to isolate it.
+
 ## Customisation
 
 If you need to make any customisations to the pattern library markup, some custom blocks are provided to make this easier and avoid you having to copy the entire template file into your project.
