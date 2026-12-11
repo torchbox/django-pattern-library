@@ -1,5 +1,12 @@
 <li class="list__item">
-    <a class="list__item-link{% if template.origin.template_name == pattern_template_name %} is-active{% endif %}" href="{% url 'pattern_library:display_pattern' template.origin.template_name %}" id="{{ template.origin.template_name }}"{% if template.origin.template_name == pattern_template_name %} aria-current="page"{% endif %}>
-        {{ template.pattern_name }}{% if singleton_folder in ambiguous_folders %} ({{ singleton_folder }}){% endif %}
+    <a class="list__item-link{% if template.origin.template_name == pattern_template_name %} is-active{% endif %}"
+       href="{% url 'pattern_library:display_pattern' template.origin.template_name %}"
+       id="{{ template.origin.template_name }}"
+       {% if template.origin.template_name == pattern_template_name %}aria-current="page"{% endif %}
+       {% if template.pattern_status %}aria-description="Status: {{ template.pattern_status }}"{% endif %}>
+        <span class="list__item-name">{{ template.pattern_name }}{% if singleton_folder in ambiguous_folders %} ({{ singleton_folder }}){% endif %}</span>
+        {% if template.pattern_status %}
+            <small class="list__item-status" aria-hidden="true">Status: {{ template.pattern_status }}</small>
+        {% endif %}
     </a>
 </li>

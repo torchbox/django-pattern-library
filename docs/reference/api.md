@@ -15,6 +15,7 @@ Here is an example in practice:
 
 ```yaml
 name: Test
+status: In review
 # Nested structure, dependent on template.
 context:
   quote: What is love?
@@ -30,6 +31,8 @@ tags:
     include:
       template_name: 'non-patterns/include.html'
 ```
+
+The optional `status` string appears in the sidebar and above the pattern preview. Use labels that match your project’s workflow, such as `In review` or `Signed off`. Omit the key for patterns without a status.
 
 ## Templates
 

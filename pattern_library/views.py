@@ -15,6 +15,7 @@ from pattern_library.utils import (
     get_pattern_config,
     get_pattern_config_str,
     get_pattern_markdown,
+    get_pattern_status,
     get_renderer,
     get_sections,
     is_pattern,
@@ -72,6 +73,7 @@ class IndexView(TemplateView):
             get_pattern_config_str(pattern_template_name)
         )
         context["pattern_name"] = pattern_config.get("name", pattern_template_name)
+        context["pattern_status"] = get_pattern_status(pattern_config)
         context["pattern_markdown"] = get_pattern_markdown(pattern_template_name)
 
         return self.render_to_response(context)
