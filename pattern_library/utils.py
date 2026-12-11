@@ -233,7 +233,11 @@ class TemplateRenderer:
                             template.origin.template_name,
                             base_path,
                         )
-                        template.pattern_name = pattern_name or pattern_filename
+                        if pattern_name:
+                            template.pattern_name = pattern_name
+                        else:
+                            template.pattern_name = pattern_filename
+
                         template.pattern_filename = pattern_filename
 
                         found_templates.append(template)
@@ -243,16 +247,9 @@ class TemplateRenderer:
                     sub_folders = os.path.relpath(lookup_dir_relpath, path)
                     templates_to_store = templates
                     for folder in [section, *sub_folders.split(os.sep)]:
-                        try:
-                            templates_to_store = templates_to_store["template_groups"][
-                                folder
-                            ]
-                        except KeyError:
-                            templates_to_store["template_groups"][folder] = base_dict()
-
-                            templates_to_store = templates_to_store["template_groups"][
-                                folder
-                            ]
+                        templates_to_store = templates_to_store[
+                            "template_groups"
+                        ].setdefault(folder, base_dict())
 
                     templates_to_store["templates_stored"].extend(found_templates)
 
