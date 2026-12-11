@@ -5,8 +5,8 @@
     {% if not pattern_templates.template_groups and pattern_templates.templates_stored|length == 1 %}
         {% include "pattern_library/pattern_link.html" with template=pattern_templates.templates_stored.0 singleton_folder=group_name %}
     {% else %}
-    <li class="list__item js-list-item">
-        <button class="list__button list__button--child js-toggle-pattern">
+    <li class="list__item js-list-item" data-pattern-group="{{ group_name }}">
+        <button class="list__button list__button--child js-toggle-pattern" type="button" aria-expanded="false">
             <svg class="list__item-icon list__item-icon--small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
                 <path d="M88 80l-48 48 16 16 64-64-64-64-16 16 48 48z" fill="currentColor" />
             </svg>
