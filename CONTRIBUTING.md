@@ -116,7 +116,7 @@ Changes to the shell or sprite examples should also work under `default-src 'sel
 
 Use `just build` and `just serve`. Open `/pattern/patterns/molecules/button/button.html` for the library controls and `/render-pattern/patterns/molecules/button/button.html` for the rendered component on its own. A component can appear correct even when its navigation, configuration tab or surrounding page is broken.
 
-For a sidebar change, expand a group with the keyboard, follow a pattern, then use Back and check focus, selection and expanded state. For a viewport change, use a preset and the drag handle, and compare the displayed dimensions with the iframe's actual viewport. Repeat affected mobile controls at a narrow width. For automated accessibility scans, report the shell and the demo page separately. Include the browser, viewport, interaction and any manual keyboard or screen-reader observations in the pull request.
+For a sidebar change, expand a group with the keyboard, follow a pattern, then use Back and check focus, selection and expanded state. When changing preview sizes, try a 100 px preset alongside Full. Measure the iframe's `contentWindow.innerWidth` after each click and after dragging the handle. Projects can override the shell template, so also exercise the previous unwrapped iframe markup with its unitless presets. Repeat affected mobile controls at a narrow width. For automated accessibility scans, report the shell and the demo page separately. Include the browser, viewport, interaction and any manual keyboard or screen-reader observations in the pull request.
 
 Install the browser after the first `just install` and again when Playwright requests a new browser revision. On Linux, add `--with-deps` to install system dependencies.
 
@@ -142,8 +142,6 @@ pnpm exec playwright test --browser=all tests/browser/accessibility.spec.js
 ```
 
 For a screen-reader smoke test, start the demo with `just serve`. Use VoiceOver with Safari or NVDA with Firefox and follow the skip link to the main landmark. On a narrow viewport, open Pattern navigation, search for a pattern and confirm you hear the result count. Navigate into the preview and check that its frame is announced. Navigate the information tabs with the arrow keys, then Tab into the selected panel and read its content. Repeat with a search that returns no results and with the sidebar collapsed. Record the assistive technology, browser and versions and which controls and announcements worked. Keep the results of this listening test separate from automated axe and keyboard checks.
-
-When changing preview sizes, try a 100 px preset alongside Full. Measure the iframe's `contentWindow.innerWidth` after each click and after dragging the handle. Projects can override the shell template, so also exercise the previous unwrapped iframe markup with its unitless presets.
 
 ### Type and import checks
 
