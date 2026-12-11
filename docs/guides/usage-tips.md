@@ -23,7 +23,7 @@ Example:
 
 ## Navigate the pattern library
 
-The sidebar keeps your configured sections. Within a section, a folder containing a single pattern links directly to that pattern. If neighboring links share a name, their folder names distinguish them. Folders containing multiple patterns or subfolders have a disclosure button. The sidebar remembers expanded groups in this browser. Opening a pattern also expands its ancestors so you can find your place.
+The sidebar keeps your configured sections. Within a section, a folder containing a single pattern links directly to that pattern. If neighboring links share a name, their folder names distinguish them. Folders containing multiple patterns or subfolders have a disclosure button. The sidebar remembers expanded groups in this browser. Opening a pattern also expands its ancestors so you can find your place. If you override the sidebar templates, keep `data-library-root` on the navigation and `data-pattern-group` on each group to preserve its saved state.
 
 ## Test faster
 

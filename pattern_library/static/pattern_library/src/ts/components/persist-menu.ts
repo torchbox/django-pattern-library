@@ -1,9 +1,15 @@
-function storageKey(button: HTMLButtonElement, libraryRoot: string): string {
-    const path = [];
-    let group = button.closest<HTMLElement>('[data-pattern-group]');
+function storageKey(
+    button: HTMLButtonElement,
+    libraryRoot?: string,
+): string | null {
+    const path: string[] = [];
+    let group = button.parentElement;
+    if (!libraryRoot || !group?.matches('.js-list-item')) return null;
     while (group) {
-        path.unshift(group.dataset.patternGroup);
-        group = group.parentElement?.closest('[data-pattern-group]') ?? null;
+        const name = group.dataset.patternGroup;
+        if (!name) return null;
+        path.unshift(name);
+        group = group.parentElement?.closest('.js-list-item') ?? null;
     }
     return `django-pattern-library:menu:${JSON.stringify([libraryRoot, ...path])}`;
 }
@@ -20,15 +26,33 @@ function setExpanded(button: HTMLButtonElement, open: boolean) {
 export default function () {
     const nav = document.getElementById('sidebar-nav');
     if (!nav) return;
-    const controls = new Map<HTMLButtonElement, string>();
+    // Older sidebar templates identify the active pattern only by its link.
+    if (!nav.querySelector('[aria-current="page"]')) {
+        const current = [
+            ...nav.querySelectorAll<HTMLAnchorElement>(
+                'a.list__item-link[href]',
+            ),
+        ].find(
+            (link) =>
+                link.origin === location.origin &&
+                link.pathname === location.pathname,
+        );
+        if (current) {
+            current.setAttribute('aria-current', 'page');
+            current.classList.add('is-active');
+        }
+    }
+
+    const controls = new Map<HTMLButtonElement, string | null>();
     for (const button of nav.querySelectorAll<HTMLButtonElement>(
         '.js-toggle-pattern',
     )) {
-        const key = storageKey(button, nav.dataset.libraryRoot ?? '');
+        const key = storageKey(button, nav.dataset.libraryRoot);
         controls.set(button, key);
         button.addEventListener('click', () => {
             const open = button.getAttribute('aria-expanded') !== 'true';
             setExpanded(button, open);
+            if (key === null) return;
             try {
                 if (open) window.localStorage.setItem(key, 'open');
                 else window.localStorage.removeItem(key);
@@ -43,7 +67,7 @@ export default function () {
             let open = Boolean(
                 button.parentElement?.querySelector('[aria-current="page"]'),
             );
-            if (!open) {
+            if (!open && key !== null) {
                 try {
                     open = window.localStorage.getItem(key) === 'open';
                 } catch {

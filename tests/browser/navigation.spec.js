@@ -52,3 +52,65 @@ test('disclosures work when the browser denies access to storage', async ({
     await group.click();
     await expect(page.locator('[aria-current="page"]')).toBeVisible();
 });
+
+for (const legacyScope of ['whole sidebar', 'nested groups']) {
+    test(`older templates keep disclosures independent with missing identifiers in the ${legacyScope}`, async ({
+        page,
+    }) => {
+        await page.addInitScript((scope) => {
+            document.addEventListener(
+                'DOMContentLoaded',
+                () => {
+                    const nav = document.getElementById('sidebar-nav');
+                    if (!nav) return;
+                    if (scope === 'whole sidebar')
+                        nav.removeAttribute('data-library-root');
+                    const groups =
+                        scope === 'whole sidebar'
+                            ? '.js-list-item'
+                            : '.js-list-item .js-list-item';
+                    for (const group of nav.querySelectorAll(groups)) {
+                        group.removeAttribute('data-pattern-group');
+                        group
+                            .querySelector(':scope > button')
+                            ?.removeAttribute('aria-expanded');
+                    }
+                    for (const link of nav.querySelectorAll('[aria-current]')) {
+                        link.removeAttribute('aria-current');
+                        link.classList.remove('is-active');
+                    }
+                },
+                { capture: true },
+            );
+        }, legacyScope);
+
+        await page.goto(`pattern/${molecule}?preview=1`);
+        const current = page.locator(`a[id="${molecule}"]`);
+        await expect(current).toHaveAttribute('aria-current', 'page');
+        await expect(current).toHaveClass(/is-active/);
+        await expect(current).toBeVisible();
+
+        const atoms = page.getByRole('button', { name: 'Atoms', exact: true });
+        await atoms.click();
+        const nested = page.getByRole('button', {
+            name: 'test_extends',
+            exact: true,
+        });
+        await nested.click();
+        await expect(nested).toHaveAttribute('aria-expanded', 'true');
+        await expect(atoms).toHaveAttribute('aria-expanded', 'true');
+
+        await page.reload();
+        await expect(current).toBeVisible();
+        await expect(atoms).toHaveAttribute(
+            'aria-expanded',
+            legacyScope === 'whole sidebar' ? 'false' : 'true',
+        );
+        if (legacyScope === 'nested groups') {
+            await expect(nested).toHaveAttribute('aria-expanded', 'false');
+        }
+        await expect(
+            page.getByRole('button', { name: 'Pages', exact: true }),
+        ).toHaveAttribute('aria-expanded', 'false');
+    });
+}
