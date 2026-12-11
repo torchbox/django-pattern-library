@@ -113,6 +113,14 @@ just test-browser
 
 The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain traces under `test-results/`. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
 
+For changes to the theme, run the color and contrast tests in Chromium, Firefox and WebKit. These tests exercise the built stylesheet with system light/dark preferences, project overrides and the YAML panel open. When adjusting a palette, also inspect a preview with its own project styles to check how the two documents appear together.
+
+```sh
+pnpm exec playwright install chromium firefox webkit
+just build
+pnpm exec playwright test --browser=all tests/browser/theme.spec.js
+```
+
 ### Type and import checks
 
 The library’s browser code lives in `pattern_library/static/pattern_library/src/ts/`. Run `pnpm typecheck` to check it in strict mode, or `pnpm typecheck --watch` while editing. Vite handles bundling separately.
