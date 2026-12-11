@@ -100,6 +100,8 @@ Run `just test` for the full suite and export dry run. It also writes `htmlcov/i
 
 ### Browser and accessibility checks
 
+Changes to the shell or sprite examples should also work under `default-src 'self'`. Run `just build` and `pnpm exec playwright test csp.spec.js` to check resource loading and interactions in both the shell and its preview iframe.
+
 Use `just build` and `just serve`. Open `/pattern/patterns/molecules/button/button.html` for the library controls and `/render-pattern/patterns/molecules/button/button.html` for the rendered component on its own. A component can appear correct even when its navigation, configuration tab or surrounding page is broken.
 
 For a sidebar change, expand a group with the keyboard, follow a pattern, then use Back and check focus, selection and expanded state. For a viewport change, use a preset and the drag handle, and compare the displayed dimensions with the iframe's actual viewport. Repeat affected mobile controls at a narrow width. For automated accessibility scans, report the shell and the demo page separately. Include the browser, viewport, interaction and any manual keyboard or screen-reader observations in the pull request.
