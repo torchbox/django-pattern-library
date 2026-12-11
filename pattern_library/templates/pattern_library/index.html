@@ -1,5 +1,5 @@
 {% extends 'pattern_library/base.html' %}
-{% load l10n pattern_library_tags %}
+{% load l10n %}
 
 {% block content %}
     <section>
@@ -18,7 +18,6 @@
                     <span class="sr-only">Window sizes</span>
                     <span class="js-iframe-size"></span>
                 </h3>
-                {% pattern_library_viewports as viewports %}
                 {% for label, preset in viewports %}
                 <button class="button button--resize js-resize-iframe" data-resize="{{ preset.width|unlocalize }}px" title="{{ preset.width }} pixels wide" aria-pressed="false">{{ label }}</button>
                 {% endfor %}

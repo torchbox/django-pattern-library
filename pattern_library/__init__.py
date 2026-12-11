@@ -1,4 +1,7 @@
+from collections.abc import Mapping
+
 import django
+from django.core.exceptions import ImproperlyConfigured
 
 from .context_modifiers import register_context_modifier
 
@@ -67,3 +70,26 @@ def get_sections():
 
 def get_pattern_context_var_name():
     return "is_pattern_library"
+
+
+def get_viewports():
+    viewports = get_setting("VIEWPORTS")
+    if not isinstance(viewports, Mapping):
+        raise ImproperlyConfigured(
+            "PATTERN_LIBRARY['VIEWPORTS'] must be a mapping of labels to viewport definitions."
+        )
+    for label, preset in viewports.items():
+        if (
+            not isinstance(label, str)
+            or not label.strip()
+            or label.strip().casefold() == "full"
+        ):
+            raise ImproperlyConfigured(
+                "Each VIEWPORTS label must be non-empty. The label 'Full' is reserved."
+            )
+        width = preset.get("width") if isinstance(preset, Mapping) else None
+        if not isinstance(width, int) or isinstance(width, bool) or width <= 0:
+            raise ImproperlyConfigured(
+                f"The VIEWPORTS width for {label!r} must be a positive integer in pixels."
+            )
+    return viewports.items()
