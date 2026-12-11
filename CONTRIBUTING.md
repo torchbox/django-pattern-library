@@ -143,6 +143,8 @@ pnpm exec playwright test --browser=all tests/browser/accessibility.spec.js
 
 For a screen-reader smoke test, start the demo with `just serve`. Use VoiceOver with Safari or NVDA with Firefox and follow the skip link to the main landmark. On a narrow viewport, open Pattern navigation, search for a pattern and confirm you hear the result count. Navigate into the preview and check that its frame is announced. Navigate the information tabs with the arrow keys, then Tab into the selected panel and read its content. Repeat with a search that returns no results and with the sidebar collapsed. Record the assistive technology, browser and versions and which controls and announcements worked. Keep the results of this listening test separate from automated axe and keyboard checks.
 
+When changing preview sizes, try a 100 px preset alongside Full. Measure the iframe's `contentWindow.innerWidth` after each click and after dragging the handle. Projects can override the shell template, so also exercise the previous unwrapped iframe markup with its unitless presets.
+
 ### Type and import checks
 
 The library’s browser code lives in `pattern_library/static/pattern_library/src/ts/`. Run `pnpm typecheck` to check it in strict mode, or `pnpm typecheck --watch` while editing. Vite handles bundling separately.

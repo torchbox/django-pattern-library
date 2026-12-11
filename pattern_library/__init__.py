@@ -15,6 +15,7 @@ __all__ = [
     "get_pattern_base_template_name",
     "get_base_template_names",
     "get_sections",
+    "get_viewports",
     "get_pattern_context_var_name",
     "register_context_modifier",
 ]
