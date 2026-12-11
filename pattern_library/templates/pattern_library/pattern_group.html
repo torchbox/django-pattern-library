@@ -1,5 +1,10 @@
+{% load pattern_library_tags %}
+{% ambiguous_singleton_folders groups as ambiguous_folders %}
 <ul class="list list--child">
     {% for group_name, pattern_templates in groups.items %}
+    {% if not pattern_templates.template_groups and pattern_templates.templates_stored|length == 1 %}
+        {% include "pattern_library/pattern_link.html" with template=pattern_templates.templates_stored.0 singleton_folder=group_name %}
+    {% else %}
     <li class="list__item js-list-item">
         <button class="list__button list__button--child js-toggle-pattern">
             <svg class="list__item-icon list__item-icon--small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
@@ -12,13 +17,10 @@
         {% endif %}
         <ul class="list list--grandchild">
             {% for template in pattern_templates.templates_stored %}
-            <li class="list__item">
-                <a class="list__item-link" href="{% url 'pattern_library:display_pattern' template.origin.template_name %}" id="{{ template.origin.template_name }}">
-                    {{ template.pattern_name }}
-                </a>
-            </li>
+                {% include "pattern_library/pattern_link.html" %}
             {% endfor %}
         </ul>
     </li>
+    {% endif %}
     {% endfor %}
 </ul>
