@@ -53,9 +53,10 @@ def is_pattern_library_context(context):
 
 
 def section_for(template_folder):
+    template_folder = str(template_folder).replace("\\", "/")
     paths = path_to_section()
     for path in paths:
-        if template_folder.startswith(path):
+        if template_folder.startswith(str(path).replace("\\", "/")):
             return paths[path], path
     return None, None
 
@@ -218,6 +219,8 @@ class TemplateRenderer:
                 for current_file in files:
                     pattern_path = os.path.join(root, current_file)
                     pattern_path = os.path.relpath(pattern_path, lookup_dir)
+                    # Template backends (notably Jinja) expect POSIX-style names.
+                    pattern_path = pattern_path.replace("\\", "/")
 
                     if is_pattern(pattern_path):
                         try:
