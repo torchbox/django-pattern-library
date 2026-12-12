@@ -31,7 +31,18 @@ export default function () {
         for (const item of matches) {
             const link = document.createElement('a');
             link.href = item.href;
-            link.textContent = item.textContent;
+            link.textContent =
+                item.querySelector('.list__item-name')?.textContent ??
+                item.textContent;
+            const status = item.querySelector('.list__item-status');
+            if (status) {
+                const label = document.createElement('small');
+                label.className = 'list__item-status';
+                label.textContent = status.textContent;
+                label.setAttribute('aria-hidden', 'true');
+                link.ariaDescription = label.textContent;
+                link.append(label);
+            }
             searchResultsContainer.append(link);
         }
         if (status) {

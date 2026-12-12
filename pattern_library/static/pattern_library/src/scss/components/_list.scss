@@ -63,6 +63,11 @@
         height: 10px;
     }
 
+    &__item-status {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+
     &__item-link {
         background: var(--color-surface-alt);
         display: block;

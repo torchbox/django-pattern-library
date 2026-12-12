@@ -50,7 +50,10 @@ test('search preserves the text and destination of a pattern link', async ({
     const source = page.locator('a.list__item-link').first();
     const href = await source.getAttribute('href');
     await source.evaluate((link, label) => {
-        link.textContent = label;
+        const emphasis = document.createElement('em');
+        emphasis.id = 'custom-pattern-label';
+        emphasis.textContent = label;
+        link.replaceChildren(emphasis);
     }, name);
 
     const search = page.getByRole('textbox', {
@@ -61,6 +64,7 @@ test('search preserves the text and destination of a pattern link', async ({
     const result = page.getByRole('link', { name, exact: true });
     await expect(result).toBeVisible();
     expect(await result.evaluate((link) => link.pathname)).toBe(href);
+    await expect(page.locator('#custom-pattern-label')).toHaveCount(1);
 });
 
 for (const [template, title] of [
