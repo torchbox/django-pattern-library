@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -79,7 +78,7 @@ class TestGetTemplateAncestors(SimpleTestCase):
 class TestGetTemplateDirs(SimpleTestCase):
     def get_relative_template_dirs(self):
         """Make paths relative with a predefined root so we can use them in assertions."""
-        base = os.path.dirname(settings.BASE_DIR)
+        base = str(Path(settings.BASE_DIR).parent)
         dirs = get_template_dirs()
         return ["/".join(str(d).replace(base, "dpl").split("/")[-4:]) for d in dirs]
 
@@ -105,7 +104,7 @@ class TestGetTemplateDirs(SimpleTestCase):
         TEMPLATES=[
             {
                 "BACKEND": "django.template.backends.django.DjangoTemplates",
-                "DIRS": [os.path.join(settings.BASE_DIR, "templates")],
+                "DIRS": [Path(settings.BASE_DIR) / "templates"],
                 "APP_DIRS": True,
             },
         ]
@@ -144,13 +143,13 @@ class TestGetTemplateDirs(SimpleTestCase):
             {
                 "NAME": "one",
                 "BACKEND": "django.template.backends.django.DjangoTemplates",
-                "DIRS": [os.path.join(settings.BASE_DIR, "test_one", "templates")],
+                "DIRS": [Path(settings.BASE_DIR) / "test_one" / "templates"],
                 "APP_DIRS": True,
             },
             {
                 "NAME": "two",
                 "BACKEND": "django.template.backends.django.DjangoTemplates",
-                "DIRS": [os.path.join(settings.BASE_DIR, "test_two", "templates")],
+                "DIRS": [Path(settings.BASE_DIR) / "test_two" / "templates"],
             },
         ]
     )
@@ -171,12 +170,12 @@ class TestGetTemplateDirs(SimpleTestCase):
             {
                 "BACKEND": "django.template.backends.django.DjangoTemplates",
                 "APP_DIRS": True,
-                "DIRS": [os.path.join(settings.BASE_DIR, "test_one", "templates")],
+                "DIRS": [Path(settings.BASE_DIR) / "test_one" / "templates"],
             },
             {
                 "BACKEND": "django.template.backends.jinja2.Jinja2",
                 "APP_DIRS": True,
-                "DIRS": [os.path.join(settings.BASE_DIR, "test_one", "templates")],
+                "DIRS": [Path(settings.BASE_DIR) / "test_one" / "templates"],
             },
         ]
     )
@@ -259,9 +258,9 @@ class TestGetPatternTemplates(SimpleTestCase):
                     ]
                 ),
                 patch("pattern_library.utils.get_template_dirs", return_value=[root]),
+                patch("pattern_library.utils.os.walk", return_value=walk),
             ):
-                with patch("pattern_library.utils.os.walk", return_value=walk):
-                    groups = get_renderer().get_pattern_templates()["template_groups"]
+                groups = get_renderer().get_pattern_templates()["template_groups"]
 
         self.assertEqual(list(groups), ["z_section", "a_section"])
         z_groups = groups["z_section"]["template_groups"]

@@ -6,7 +6,7 @@ from django.test import override_settings
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from pattern_library.utils import get_renderer, sort_pattern_entries
+from pattern_library.utils import PatternGroup, get_renderer, sort_pattern_entries
 
 
 class PatternDiscoveryProperties(TestCase):
@@ -23,8 +23,14 @@ class PatternDiscoveryProperties(TestCase):
             SimpleNamespace(pattern_filename=filename, pattern_name=name)
             for filename, name in names.items()
         ]
-        child = {"templates_stored": list(reversed(templates)), "template_groups": {}}
-        group = {"templates_stored": templates, "template_groups": {"child": child}}
+        child: PatternGroup = {
+            "templates_stored": list(reversed(templates)),
+            "template_groups": {},
+        }
+        group: PatternGroup = {
+            "templates_stored": templates,
+            "template_groups": {"child": child},
+        }
 
         sort_pattern_entries(group)
 

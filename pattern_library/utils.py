@@ -1,7 +1,9 @@
 import operator
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, TypedDict
 
 from django.template import TemplateDoesNotExist, engines
 from django.template.context import Context
@@ -26,7 +28,13 @@ from pattern_library.yaml import PatternLibraryLoader
 INCLUDED_TAG_OVERRIDES = "__pattern_library_included_tag_overrides"
 
 
-def path_to_section():
+class PatternGroup(TypedDict):
+    # Django and Jinja expose different concrete template classes.
+    templates_stored: list[Any]
+    template_groups: dict[str, "PatternGroup"]
+
+
+def path_to_section() -> dict[str, str]:
     section_config = get_sections()
     sections = {}
     for section, paths in section_config:
@@ -35,15 +43,12 @@ def path_to_section():
     return sections
 
 
-def is_pattern(template_name):
+def is_pattern(template_name: str) -> bool:
     if not template_name.endswith(get_pattern_template_suffix()):
         return False
 
-    section, path = section_for(os.path.dirname(template_name))
-    if section is None:
-        return False
-
-    return True
+    section, _path = section_for(os.path.dirname(template_name))  # noqa: PTH120 - keep the empty prefix for bare filenames
+    return section is not None
 
 
 def is_pattern_library_context(context):
@@ -52,7 +57,7 @@ def is_pattern_library_context(context):
     return context.get(context_var_name) is True
 
 
-def section_for(template_folder):
+def section_for(template_folder: str) -> tuple[str | None, str | None]:
     paths = path_to_section()
     for path in paths:
         if template_folder.startswith(path):
@@ -60,7 +65,7 @@ def section_for(template_folder):
     return None, None
 
 
-def base_dict():
+def base_dict() -> PatternGroup:
     return {"templates_stored": [], "template_groups": {}}
 
 
@@ -74,7 +79,7 @@ def order_dict(dictionary, key_sort=None):
     return dict(values)
 
 
-def sort_pattern_entries(group):
+def sort_pattern_entries(group: PatternGroup) -> None:
     group["templates_stored"].sort(
         key=lambda template: (
             str(template.pattern_name).casefold(),
@@ -85,7 +90,7 @@ def sort_pattern_entries(group):
         sort_pattern_entries(subgroup)
 
 
-def get_template_dirs():
+def get_template_dirs() -> list[Path]:
     template_dirs = []
     for engine in engines.all():
         template_dirs.extend(engine.template_dirs)
@@ -95,7 +100,7 @@ def get_template_dirs():
 
 
 def get_pattern_config_str(template_name):
-    replace_pattern = "{}$".format(get_pattern_template_suffix())
+    replace_pattern = f"{get_pattern_template_suffix()}$"
     context_path = re.sub(replace_pattern, "", template_name)
 
     context_name = context_path + ".yaml"
@@ -115,11 +120,12 @@ def get_pattern_config(template_name):
     registry.search_for_modifiers()
     config_str = get_pattern_config_str(template_name)
     if config_str:
-        return yaml.load(config_str, Loader=PatternLibraryLoader)
+        # Project-owned YAML supports registered constructors on our FullLoader.
+        return yaml.load(config_str, Loader=PatternLibraryLoader)  # noqa: S506 - project-defined constructors
     return {}
 
 
-def get_pattern_status(config):
+def get_pattern_status(config: dict[str, object]) -> str:
     status = config.get("status")
     return status.strip() if isinstance(status, str) else ""
 
@@ -138,7 +144,7 @@ def mark_context_strings_safe(value, parent=None, subscript=None):
             raise TypeError(
                 "A string context value must belong to a list or dictionary"
             )
-        parent[subscript] = mark_safe(value)
+        parent[subscript] = mark_safe(value)  # noqa: S308 - trusted project fixture HTML
 
 
 def get_pattern_context(template_name, *, for_include=False):
@@ -154,7 +160,7 @@ def get_pattern_context(template_name, *, for_include=False):
 
 
 def get_pattern_markdown(template_name):
-    replace_pattern = "{}$".format(get_pattern_template_suffix())
+    replace_pattern = f"{get_pattern_template_suffix()}$"
     md_path = re.sub(replace_pattern, "", template_name)
 
     md_name = md_path + ".md"
@@ -163,8 +169,7 @@ def get_pattern_markdown(template_name):
     except TemplateDoesNotExist:
         return ""
 
-    with open(md_file.origin.name, "r", encoding="utf-8") as f:
-        return markdown.markdown(f.read())
+    return markdown.markdown(Path(md_file.origin.name).read_text(encoding="utf-8"))
 
 
 def render_pattern(
@@ -200,14 +205,49 @@ def get_renderer():
     return TemplateRenderer
 
 
+def _templates_in_folder(root, files, lookup_dir, base_path, on_error):
+    found_templates = []
+    for current_file in files:
+        pattern_path = Path(root) / current_file
+        pattern_path = os.path.relpath(pattern_path, lookup_dir)
+
+        if is_pattern(pattern_path):
+            try:
+                template = get_template(pattern_path)
+                pattern_config = get_pattern_config(pattern_path)
+                pattern_name = pattern_config.get("name")
+            except Exception as error:
+                if on_error is None:
+                    raise
+                on_error(pattern_path, error)
+                continue
+            pattern_filename = os.path.relpath(
+                template.origin.template_name,
+                base_path,
+            )
+            if pattern_name:
+                template.pattern_name = pattern_name
+            else:
+                template.pattern_name = pattern_filename
+
+            template.pattern_status = get_pattern_status(pattern_config)
+            template.pattern_filename = pattern_filename
+
+            found_templates.append(template)
+
+    return found_templates
+
+
 class TemplateRenderer:
     @classmethod
-    def get_pattern_templates(cls, *, on_error=None):
+    def get_pattern_templates(
+        cls, *, on_error: Callable[[str, Exception], None] | None = None
+    ) -> PatternGroup:
         templates = base_dict()
         template_dirs = get_template_dirs()
 
         for lookup_dir in template_dirs:
-            for root, dirs, files in os.walk(lookup_dir, topdown=True):
+            for root, _dirs, files in os.walk(lookup_dir, topdown=True):
                 # Ignore folders without files
                 if not files:
                     continue
@@ -216,43 +256,17 @@ class TemplateRenderer:
                 section, path = section_for(base_path)
 
                 # It has no section, ignore it
-                if not section:
+                if not section or path is None:
                     continue
 
-                found_templates = []
-                for current_file in files:
-                    pattern_path = os.path.join(root, current_file)
-                    pattern_path = os.path.relpath(pattern_path, lookup_dir)
-
-                    if is_pattern(pattern_path):
-                        try:
-                            template = get_template(pattern_path)
-                            pattern_config = get_pattern_config(pattern_path)
-                            pattern_name = pattern_config.get("name")
-                        except Exception as error:
-                            if on_error is None:
-                                raise
-                            on_error(pattern_path, error)
-                            continue
-                        pattern_filename = os.path.relpath(
-                            template.origin.template_name,
-                            base_path,
-                        )
-                        if pattern_name:
-                            template.pattern_name = pattern_name
-                        else:
-                            template.pattern_name = pattern_filename
-
-                        template.pattern_status = get_pattern_status(pattern_config)
-                        template.pattern_filename = pattern_filename
-
-                        found_templates.append(template)
-
+                found_templates = _templates_in_folder(
+                    root, files, lookup_dir, base_path, on_error
+                )
                 if found_templates:
                     lookup_dir_relpath = os.path.relpath(root, lookup_dir)
                     sub_folders = os.path.relpath(lookup_dir_relpath, path)
                     templates_to_store = templates
-                    for folder in [section, *sub_folders.split(os.sep)]:
+                    for folder in [section, *(Path(sub_folders).parts or (".",))]:
                         templates_to_store = templates_to_store[
                             "template_groups"
                         ].setdefault(folder, base_dict())
@@ -328,9 +342,7 @@ class DTLTemplateRenderer:
 class JinjaTemplateRenderer:
     @staticmethod
     def get_pattern_source(template):
-        with open(template.template.filename) as f:
-            source = escape(f.read())
-        return source
+        return escape(Path(template.template.filename).read_text(encoding="utf-8"))
 
     @classmethod
     def get_template_ancestors(cls, template_name, context=None, ancestors=None):

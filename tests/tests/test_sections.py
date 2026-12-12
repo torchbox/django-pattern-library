@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, override_settings
 
 from bs4 import BeautifulSoup
 
-from .utils import reverse
+from .utils import reverse, select_one
 
 
 class SectionsTestCase(SimpleTestCase):
@@ -15,7 +15,7 @@ class SectionsTestCase(SimpleTestCase):
         self.assertEqual(response.status_code, 200)
 
         soup = BeautifulSoup(response.content, features="html.parser")
-        sidebar_nav = soup.select_one("#sidebar-nav")
+        sidebar_nav = select_one(soup, "#sidebar-nav")
         sections = [
             h.text.strip()
             for h in sidebar_nav.find_all("button", {"class": "list__button--parent"})
@@ -63,23 +63,18 @@ class SectionsTestCase(SimpleTestCase):
     def test_only_single_pattern_leaf_groups_skip_the_disclosure(self):
         response = self.client.get(reverse("pattern_library:index"))
         soup = BeautifulSoup(response.content, "html.parser")
-        nav = soup.select_one("#sidebar-nav")
-        single = nav.find("a", id="patterns/molecules/button/button.html")
-        self.assertEqual(
-            single.find_parent("ul")
-            .find_previous_sibling("button")
-            .get_text(strip=True),
-            "Molecules",
-        )
-        multiple = nav.find(
-            "a", id="patterns/molecules/test_molecule/test_molecule.html"
-        )
-        self.assertEqual(
-            multiple.find_parent("ul")
-            .find_previous_sibling("button")
-            .get_text(strip=True),
-            "test_molecule",
-        )
+        nav = select_one(soup, "#sidebar-nav")
+        for pattern, folder_label in (
+            ("patterns/molecules/button/button.html", "Molecules"),
+            ("patterns/molecules/test_molecule/test_molecule.html", "test_molecule"),
+        ):
+            with self.subTest(pattern=pattern):
+                link = select_one(nav, f'a[id="{pattern}"]')
+                parent_list = link.find_parent("ul")
+                assert parent_list is not None
+                button = parent_list.find_previous_sibling("button")
+                assert button is not None
+                self.assertEqual(button.get_text(strip=True), folder_label)
 
         group = response.context["pattern_templates"]["template_groups"]["molecules"]
         leaf = group["template_groups"]["button"]

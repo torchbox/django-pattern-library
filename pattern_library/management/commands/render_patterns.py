@@ -1,12 +1,18 @@
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.test.client import RequestFactory
 from django.utils.safestring import mark_safe
 
 from pattern_library import get_base_template_names, get_pattern_base_template_name
-from pattern_library.utils import get_pattern_context, get_renderer, render_pattern
+from pattern_library.utils import (
+    PatternGroup,
+    get_pattern_context,
+    get_renderer,
+    render_pattern,
+)
 
 
 class Command(BaseCommand):
@@ -72,7 +78,9 @@ class Command(BaseCommand):
         self.failure_count += 1
         self.stderr.write(f"{template_name}: {type(error).__name__}: {error}")
 
-    def render_group(self, request, parent_dir: Path, pattern_templates):
+    def render_group(
+        self, request: HttpRequest, parent_dir: Path, pattern_templates: PatternGroup
+    ) -> None:
         for template in pattern_templates["templates_stored"]:
             if self.verbosity >= 2:
                 self.stderr.write(f"Pattern: {template.pattern_filename}")
@@ -84,7 +92,7 @@ class Command(BaseCommand):
                 rendered_pattern = self.render_pattern(
                     request, template.origin.template_name
                 )
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - collect each rendering error for the batch
                 self.report_failure(template.origin.template_name, error)
                 continue
 
@@ -94,10 +102,7 @@ class Command(BaseCommand):
             else:
                 render_path.write_text(rendered_pattern)
 
-        if not pattern_templates["template_groups"]:
-            return
-
-        for pattern_type_group, pattern_templates in pattern_templates[
+        for pattern_type_group, subgroup in pattern_templates[
             "template_groups"
         ].items():
             if self.verbosity >= 2:
@@ -105,7 +110,7 @@ class Command(BaseCommand):
             group_parent = parent_dir.joinpath(pattern_type_group)
             if not self.dry_run:
                 group_parent.mkdir(exist_ok=True)
-            self.render_group(request, group_parent, pattern_templates)
+            self.render_group(request, group_parent, subgroup)
 
     def render_pattern(self, request, pattern_template_name):
         if not self.wrap_fragments:
@@ -118,7 +123,7 @@ class Command(BaseCommand):
         if set(ancestors).isdisjoint(get_base_template_names()):
             base_template = get_pattern_base_template_name()
             context = get_pattern_context(base_template)
-            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
+            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)  # noqa: S308 - rendered template HTML
             return render_to_string(base_template, request=request, context=context)
         else:
             return rendered_pattern

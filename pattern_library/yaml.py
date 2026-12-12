@@ -1,5 +1,6 @@
-from functools import partial, wraps
-from typing import Any, Callable
+from collections.abc import Callable
+from functools import wraps
+from typing import ParamSpec, TypeVar, overload
 
 from yaml.constructor import ConstructorError
 from yaml.loader import FullLoader
@@ -37,19 +38,29 @@ def _yaml_tag_constructor(fn):
     return constructor
 
 
-def register_yaml_tag(
-    fn: Callable[..., Any] | str | None = None, name: str | None = None
-) -> Callable[..., Any]:
-    """
-    Register the given function as a custom (local) YAML tag under the given name.
-    """
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
-    if fn is None:
-        return partial(register_yaml_tag, name=name)
-    if isinstance(fn, str):
-        if name is not None:
+
+@overload
+def register_yaml_tag(
+    fn: Callable[_P, _R], name: str | None = None
+) -> Callable[_P, _R]: ...
+@overload
+def register_yaml_tag(
+    fn: str | None = None, name: str | None = None
+) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]: ...
+
+
+def register_yaml_tag(
+    fn: Callable[_P, _R] | str | None = None, name: str | None = None
+) -> Callable[_P, _R] | Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+    """Register the given function as a custom (local) YAML tag under the given name."""
+    if fn is None or isinstance(fn, str):
+        if fn is not None and name is not None:
             raise TypeError("Supply the YAML tag name only once")
-        return partial(register_yaml_tag, name=fn)
+        tag_name = fn if isinstance(fn, str) else name
+        return lambda function: register_yaml_tag(function, name=tag_name)
 
     if name is None:
         function_name = getattr(fn, "__name__", None)
@@ -61,9 +72,7 @@ def register_yaml_tag(
 
 
 def unregister_yaml_tag(name: str) -> None:
-    """
-    Unregister the custom tag with the given name.
-    """
+    """Unregister the custom tag with the given name."""
     # PyYAML doesn't provide an inverse operation for add_constructor(), so
     # we need to do it manually. Copy first to avoid mutating a parent loader.
     constructors = PatternLibraryLoader.yaml_constructors.copy()

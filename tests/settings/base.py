@@ -1,9 +1,7 @@
-import os
+from pathlib import Path
 
-# Build paths inside the project like this: os.path.join(BASE_DIR, ...)
-
-PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
-BASE_DIR = os.path.dirname(PROJECT_DIR)
+PROJECT_DIR = Path(__file__).resolve().parent
+BASE_DIR = PROJECT_DIR.parent
 
 SECRET_KEY = "foobar"
 
@@ -22,14 +20,12 @@ INSTALLED_APPS = [
 STATIC_URL = "/static/"
 
 # The app finder serves the demo fixtures from tests/static.
-STATIC_ROOT = os.path.join(os.path.dirname(BASE_DIR), "build", "static")
+STATIC_ROOT = BASE_DIR.parent / "build" / "static"
 
 ROOT_URLCONF = "tests.urls"
 
 PATTERN_LIBRARY = {
-    "TEMPLATE_DIR": os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "templates"
-    ),
+    "TEMPLATE_DIR": PROJECT_DIR / "templates",
     "BASE_TEMPLATE_NAMES": [
         "patterns/base_page.html",
         "patterns_jinja/base_page_jinja.html",

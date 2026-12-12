@@ -1,22 +1,35 @@
-import django
+from collections.abc import Sequence
+from typing import Literal, TypedDict, overload
 
 from .context_modifiers import register_context_modifier
 
-if django.VERSION < (3, 2):
-    default_app_config = "pattern_library.apps.PatternLibraryAppConfig"
-
 __all__ = [
     "DEFAULT_SETTINGS",
-    "get_setting",
-    "get_pattern_template_suffix",
-    "get_pattern_base_template_name",
+    "PatternLibrarySettings",
     "get_base_template_names",
-    "get_sections",
+    "get_pattern_base_template_name",
     "get_pattern_context_var_name",
+    "get_pattern_template_suffix",
+    "get_sections",
+    "get_setting",
     "register_context_modifier",
 ]
 
-DEFAULT_SETTINGS = {
+Sections = Sequence[tuple[str, Sequence[str]]]
+
+
+class PatternLibrarySettings(TypedDict, total=False):
+    """Project overrides for Django's PATTERN_LIBRARY setting."""
+
+    PATTERN_BASE_TEMPLATE_NAME: str
+    BASE_TEMPLATE_NAMES: Sequence[str]
+    TEMPLATE_SUFFIX: str
+    SECTIONS: Sections
+    CUSTOM_CSS: str | list[str] | tuple[str, ...] | None
+    SITE_TITLE: str
+
+
+DEFAULT_SETTINGS: PatternLibrarySettings = {
     # PATTERN_BASE_TEMPLATE_NAME is the template that fragments will be wrapped with.
     # It should include any required CSS and JS and output
     # `pattern_library_rendered_pattern` from context.
@@ -40,29 +53,45 @@ DEFAULT_SETTINGS = {
 }
 
 
-def get_setting(attr):
+@overload
+def get_setting(
+    attr: Literal["PATTERN_BASE_TEMPLATE_NAME", "TEMPLATE_SUFFIX", "SITE_TITLE"],
+) -> str: ...
+@overload
+def get_setting(attr: Literal["BASE_TEMPLATE_NAMES"]) -> Sequence[str]: ...
+@overload
+def get_setting(attr: Literal["SECTIONS"]) -> Sections: ...
+@overload
+def get_setting(
+    attr: Literal["CUSTOM_CSS"],
+) -> str | list[str] | tuple[str, ...] | None: ...
+@overload
+def get_setting(attr: str) -> object: ...
+
+
+def get_setting(attr: str) -> object:
     from django.conf import settings
 
-    library_settings = DEFAULT_SETTINGS.copy()
+    library_settings: dict[str, object] = {**DEFAULT_SETTINGS}
     library_settings.update(getattr(settings, "PATTERN_LIBRARY", {}))
     return library_settings.get(attr)
 
 
-def get_pattern_template_suffix():
+def get_pattern_template_suffix() -> str:
     return get_setting("TEMPLATE_SUFFIX")
 
 
-def get_pattern_base_template_name():
+def get_pattern_base_template_name() -> str:
     return get_setting("PATTERN_BASE_TEMPLATE_NAME")
 
 
-def get_base_template_names():
+def get_base_template_names() -> Sequence[str]:
     return get_setting("BASE_TEMPLATE_NAMES")
 
 
-def get_sections():
+def get_sections() -> Sections:
     return get_setting("SECTIONS")
 
 
-def get_pattern_context_var_name():
+def get_pattern_context_var_name() -> str:
     return "is_pattern_library"

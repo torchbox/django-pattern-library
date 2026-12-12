@@ -43,7 +43,7 @@ class ContextModifierTestCase(SimpleTestCase):
 
     def test_validation(self):
         with self.assertRaisesRegex(ImproperlyConfigured, "must be callables"):
-            registry.register(0, template=atom_template)
+            registry.register(0, template=atom_template)  # ty: ignore[invalid-argument-type] - verifies runtime validation
         with self.assertRaisesRegex(
             ImproperlyConfigured, "must accept a 'request' keyword argument"
         ):
@@ -97,7 +97,7 @@ class ContextModifierTestCase(SimpleTestCase):
             pass
 
         @register_context_modifier(template="different_template.html", order=1)
-        def func_x(context, request):  # NOQA
+        def func_x(context, request):
             pass
 
         result = registry.get_for_template(atom_template)

@@ -10,9 +10,7 @@ register = Library()
 
 
 class ExtendsNode(DjangoExtendsNode):
-    """
-    A copy of Django's ExtendsNode that injects context from a file.
-    """
+    """A copy of Django's ExtendsNode that injects context from a file."""
 
     def render(self, context):
         if is_pattern_library_context(context):
@@ -54,9 +52,7 @@ def merge_pattern_context(context, pattern_context):
 
 
 class IncludeNode(DjangoIncludeNode):
-    """
-    A copy of Django's IncludeNode that injects context from a file.
-    """
+    """A copy of Django's IncludeNode that injects context from a file."""
 
     def render(self, context):
         if is_pattern_library_context(context):
@@ -71,21 +67,20 @@ class IncludeNode(DjangoIncludeNode):
 
             merge_pattern_context(context, pattern_context)
 
-            with context.push(pattern_context):
-                with context.push(extra_context):
-                    original_extra_context = self.extra_context
-                    original_isolated_context = self.isolated_context
+            with context.push(pattern_context), context.push(extra_context):
+                original_extra_context = self.extra_context
+                original_isolated_context = self.isolated_context
 
-                    # Force superclass to render with the exact context we've provided.
-                    self.extra_context = {}
-                    self.isolated_context = False
-                    output = super().render(context)
+                # Force superclass to render with the exact context we've provided.
+                self.extra_context = {}
+                self.isolated_context = False
+                output = super().render(context)
 
-                    # Restore original context variables (nodes are rendered repeatedly inside for loops etc.)
-                    self.extra_context = original_extra_context
-                    self.isolated_context = original_isolated_context
+                # Restore original context variables (nodes are rendered repeatedly inside for loops etc.)
+                self.extra_context = original_extra_context
+                self.isolated_context = original_isolated_context
 
-                    return output
+                return output
 
         return super().render(context)
 
@@ -98,13 +93,13 @@ def do_extends(parser, token):
     """
     bits = token.split_contents()
     if len(bits) != 2:
-        raise TemplateSyntaxError("'%s' takes one argument" % bits[0])
+        raise TemplateSyntaxError(f"'{bits[0]}' takes one argument")
     bits[1] = construct_relative_path(parser.origin.template_name, bits[1])
     parent_name = parser.compile_filter(bits[1])
     nodelist = parser.parse()
     if nodelist.get_nodes_by_type(ExtendsNode):
         raise TemplateSyntaxError(
-            "'%s' cannot appear more than once in the same template" % bits[0]
+            f"'{bits[0]}' cannot appear more than once in the same template"
         )
     return ExtendsNode(nodelist, parent_name)
 
@@ -118,8 +113,8 @@ def do_include(parser, token):
     bits = token.split_contents()
     if len(bits) < 2:
         raise TemplateSyntaxError(
-            "%r tag takes at least one argument: the name of the template to "
-            "be included." % bits[0]
+            f"{bits[0]!r} tag takes at least one argument: the name of the template to "
+            "be included."
         )
     options = {}
     remaining_bits = bits[2:]
@@ -127,19 +122,19 @@ def do_include(parser, token):
         option = remaining_bits.pop(0)
         if option in options:
             raise TemplateSyntaxError(
-                "The %r option was specified more than once." % option
+                f"The {option!r} option was specified more than once."
             )
         if option == "with":
             value = token_kwargs(remaining_bits, parser, support_legacy=False)
             if not value:
                 raise TemplateSyntaxError(
-                    '"with" in %r tag needs at least one keyword argument.' % bits[0]
+                    f'"with" in {bits[0]!r} tag needs at least one keyword argument.'
                 )
         elif option == "only":
             value = True
         else:
             raise TemplateSyntaxError(
-                "Unknown argument for %r tag: %r." % (bits[0], option)
+                f"Unknown argument for {bits[0]!r} tag: {option!r}."
             )
         options[option] = value
     isolated_context = options.get("only", False)
@@ -162,7 +157,10 @@ def visit_extends(self, node, frame):
     from .monkey_utils import jinja_visit_Extends
 
     # override_jinja_tags saves the original method before installing this hook.
-    assert jinja_visit_Extends is not None
+    if jinja_visit_Extends is None:
+        raise RuntimeError(
+            "Install the pattern library Jinja hooks before compiling templates"
+        )
     jinja_visit_Extends(self, node, frame)
     # addition to update the context with dpl context
     # calls the template_new_context method below when

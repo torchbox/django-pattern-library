@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from django.apps import apps
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.template.context_processors import csrf
@@ -21,8 +23,8 @@ if apps.is_installed("pattern_library"):
 
 
 def error_tag():
-    "Just raise an exception, never do anything"
-    raise Exception("error_tag raised an exception")
+    """Just raise an exception, never do anything"""
+    raise RuntimeError("error_tag raised an exception")
 
 
 def pageurl(page):
@@ -31,15 +33,15 @@ def pageurl(page):
 
 
 def environment(**options):
-    env = Environment(**options)
-    env.globals.update(
-        {
-            "static": staticfiles_storage.url,
-            "url": reverse,
-            "csrf": csrf,
-            "error_tag": error_tag,
-            "pageurl": pageurl,
-        }
+    env = Environment(autoescape=options.pop("autoescape", True), **options)
+    # Jinja infers the type of its extensible globals from the built-in entries.
+    globals_ = cast(dict[str, Any], env.globals)
+    globals_.update(
+        static=staticfiles_storage.url,
+        url=reverse,
+        csrf=csrf,
+        error_tag=error_tag,
+        pageurl=pageurl,
     )
     env.filters.update(
         {

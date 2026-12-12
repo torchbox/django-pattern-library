@@ -45,9 +45,7 @@ class IndexView(TemplateView):
 
         sections = get_sections()
         if sections:
-            raise PatternLibraryEmpty(
-                "No templates found matching: '%s'" % str(sections)
-            )
+            raise PatternLibraryEmpty(f"No templates found matching: '{sections!s}'")
         else:
             raise PatternLibraryEmpty(
                 "No 'SECTIONS' found in the 'PATTERN_LIBRARY' setting"
@@ -98,7 +96,7 @@ class RenderPatternView(TemplateView):
 
         if set(ancestors).isdisjoint(get_base_template_names()):
             context = self.get_context_data()
-            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
+            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)  # noqa: S308 - rendered template HTML
             return self.render_to_response(context)
 
         return HttpResponse(rendered_pattern)
