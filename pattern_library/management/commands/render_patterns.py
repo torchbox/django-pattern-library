@@ -1,18 +1,35 @@
 from pathlib import Path
+from typing import TypedDict, Unpack, cast
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, CommandParser
+from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.test.client import RequestFactory
 from django.utils.safestring import mark_safe
 
 from pattern_library import get_base_template_names, get_pattern_base_template_name
-from pattern_library.utils import get_pattern_context, get_renderer, render_pattern
+from pattern_library.utils import (
+    PatternGroup,
+    get_pattern_context,
+    get_renderer,
+    render_pattern,
+)
+
+
+class _RenderOptions(TypedDict):
+    verbosity: int
+    dry_run: bool
+    wrap_fragments: bool
+    output_dir: str
 
 
 class Command(BaseCommand):
+    """Export the configured catalogue to a directory of HTML files."""
+
     help = "Renders all django-pattern-library patterns to HTML files, in a directory structure."
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
+        """Configure the destination, dry run and fragment wrapping options."""
         super().add_arguments(parser)
         parser.add_argument(
             "--output",
@@ -34,7 +51,8 @@ class Command(BaseCommand):
             help="Render fragment patterns wrapped in the base template.",
         )
 
-    def handle(self, **options):
+    def handle(self, **options: Unpack[_RenderOptions]) -> None:
+        """Visit all patterns and report failures together at the end."""
         self.verbosity = options["verbosity"]
         self.dry_run = options["dry_run"]
         self.wrap_fragments = options["wrap_fragments"]
@@ -68,11 +86,15 @@ class Command(BaseCommand):
         if self.failure_count:
             raise CommandError(f"Failed to render {self.failure_count} pattern(s).")
 
-    def report_failure(self, template_name, error):
+    def report_failure(self, template_name: str, error: Exception) -> None:
+        """Record one failed template and write the reason to stderr."""
         self.failure_count += 1
         self.stderr.write(f"{template_name}: {type(error).__name__}: {error}")
 
-    def render_group(self, request, parent_dir: Path, pattern_templates):
+    def render_group(
+        self, request: HttpRequest, parent_dir: Path, pattern_templates: PatternGroup
+    ) -> None:
+        """Render the current group before processing its child directories."""
         for template in pattern_templates["templates_stored"]:
             if self.verbosity >= 2:
                 self.stderr.write(f"Pattern: {template.pattern_filename}")
@@ -84,7 +106,7 @@ class Command(BaseCommand):
                 rendered_pattern = self.render_pattern(
                     request, template.origin.template_name
                 )
-            except Exception as error:
+            except Exception as error:  # noqa: BLE001 - collect each rendering error for the batch
                 self.report_failure(template.origin.template_name, error)
                 continue
 
@@ -94,10 +116,7 @@ class Command(BaseCommand):
             else:
                 render_path.write_text(rendered_pattern)
 
-        if not pattern_templates["template_groups"]:
-            return
-
-        for pattern_type_group, pattern_templates in pattern_templates[
+        for pattern_type_group, subgroup in pattern_templates[
             "template_groups"
         ].items():
             if self.verbosity >= 2:
@@ -105,9 +124,10 @@ class Command(BaseCommand):
             group_parent = parent_dir.joinpath(pattern_type_group)
             if not self.dry_run:
                 group_parent.mkdir(exist_ok=True)
-            self.render_group(request, group_parent, pattern_templates)
+            self.render_group(request, group_parent, subgroup)
 
-    def render_pattern(self, request, pattern_template_name):
+    def render_pattern(self, request: HttpRequest, pattern_template_name: str) -> str:
+        """Render one pattern and optionally wrap fragments in the configured base."""
         if not self.wrap_fragments:
             return render_pattern(request, pattern_template_name)
 
@@ -118,7 +138,9 @@ class Command(BaseCommand):
         if set(ancestors).isdisjoint(get_base_template_names()):
             base_template = get_pattern_base_template_name()
             context = get_pattern_context(base_template)
-            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
-            return render_to_string(base_template, request=request, context=context)
+            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)  # noqa: S308 - rendered template HTML
+            return cast(
+                str, render_to_string(base_template, request=request, context=context)
+            )
         else:
             return rendered_pattern

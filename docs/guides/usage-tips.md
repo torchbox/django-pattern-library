@@ -39,6 +39,29 @@ The library's default templates load scripts, styles and the favicon through Dja
 
 Include the appropriate origins in your policy if your own templates, Markdown, or project styles load additional resources. If your project sets `frame-ancestors`, allow the library's origin on preview responses so the browser can display them inside the shell.
 
+For a nonce-based script policy, configure Django’s CSP middleware and
+`django.template.context_processors.csp` on your template engine. The library
+puts the request’s `csp_nonce` on its external script. For Django 5.2, a project
+using another CSP middleware can supply the same template context variable.
+Set the nonce on any scripts supplied by your own templates, including
+scripts in the preview. Each HTTP response uses its own nonce. [Django’s nonce configuration](https://docs.djangoproject.com/en/6.0/howto/csp/#nonce-config).
+
+For example, a project using `script-src 'nonce-…' 'strict-dynamic'` can
+extend the shell to load an additional script:
+
+```django
+{% extends "pattern_library/base.html" %}
+{% load static %}
+{% block custom_extra_js %}
+    <script nonce="{{ csp_nonce }}" src="{% static 'design-system/demo.js' %}"></script>
+{% endblock %}
+```
+
+When a project additionally enforces Trusted Types with
+`require-trusted-types-for 'script'`, the current syntax highlighter's
+`innerHTML` assignment fails in Chromium and interrupts shell initialization.
+[Trusted Types enforcement](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/require-trusted-types-for).
+
 ## Iterate on components
 
 ### Back-end first

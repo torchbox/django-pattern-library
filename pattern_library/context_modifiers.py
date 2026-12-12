@@ -1,6 +1,7 @@
 from collections import defaultdict
+from collections.abc import Callable
 from operator import attrgetter
-from typing import Callable
+from typing import ParamSpec, TypeVar, overload
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -12,22 +13,27 @@ ORDER_ATTR_NAME = "__cm_order"
 __all__ = ["ContextModifierRegistry", "register_context_modifier"]
 
 
-class ContextModifierRegistry(defaultdict):
-    def __init__(self):
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+
+class ContextModifierRegistry(defaultdict[str, list[Callable[..., object]]]):
+    """Store generic and template-specific context modifiers in execution order."""
+
+    def __init__(self) -> None:
         super().__init__(list)
         self.searched_for_modifiers = False
 
     def search_for_modifiers(self) -> None:
+        """Load the pattern_contexts modules in installed apps once."""
         if not self.searched_for_modifiers:
             list(get_app_submodules("pattern_contexts"))
             self.searched_for_modifiers = True
 
     def register(
-        self, func: Callable, template: str | None = None, order: int = 0
-    ) -> Callable:
-        """
-        Adds a context modifier to the registry.
-        """
+        self, func: Callable[_P, _R], template: str | None = None, order: int = 0
+    ) -> Callable[_P, _R]:
+        """Adds a context modifier to the registry."""
         if not callable(func):
             raise ImproperlyConfigured(
                 f"Context modifiers must be callables. {func} is a {type(func).__name__}."
@@ -49,12 +55,31 @@ class ContextModifierRegistry(defaultdict):
 
         return func
 
-    def register_decorator(self, func: Callable | None = None, **kwargs):
-        if func is None:
-            return lambda func: self.register(func, **kwargs)
-        return self.register(func, **kwargs)
+    @overload
+    def register_decorator(
+        self, func: Callable[_P, _R], *, template: str | None = None, order: int = 0
+    ) -> Callable[_P, _R]: ...
+    @overload
+    def register_decorator(
+        self, func: None = None, *, template: str | None = None, order: int = 0
+    ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]: ...
 
-    def get_for_template(self, template: str):
+    def register_decorator(
+        self,
+        func: Callable[_P, _R] | None = None,
+        *,
+        template: str | None = None,
+        order: int = 0,
+    ) -> Callable[_P, _R] | Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+        """Register a modifier directly or return a decorator for a specific template."""
+        if func is None:
+            return lambda modifier: self.register(
+                modifier, template=template, order=order
+            )
+        return self.register(func, template=template, order=order)
+
+    def get_for_template(self, template: str) -> list[Callable[..., object]]:
+        """Merge generic and template-specific modifiers in execution order."""
         self.search_for_modifiers()
         modifiers = self[GENERIC_CM_KEY] + self[template]
         return sorted(modifiers, key=attrgetter(ORDER_ATTR_NAME))

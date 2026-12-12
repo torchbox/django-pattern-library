@@ -9,7 +9,7 @@ from jinja2 import DictLoader, Environment, ModuleLoader
 
 from pattern_library.context_modifiers import registry
 
-from .utils import reverse
+from .utils import reverse, select_one
 
 
 class ViewsTestCase(SimpleTestCase):
@@ -28,7 +28,7 @@ class ViewsTestCase(SimpleTestCase):
         soup = BeautifulSoup(response.content, features="html.parser")
         headings = soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"])
         self.assertEqual([heading.name for heading in headings], ["h1", "h2", "h3"])
-        self.assertEqual(soup.select_one("main.main")["aria-label"], "Pattern details")
+        self.assertEqual(select_one(soup, "main.main")["aria-label"], "Pattern details")
 
     def test_pretty_names_from_context(self):
         test_molecule_display_url = reverse(
@@ -49,8 +49,8 @@ class ViewsTestCase(SimpleTestCase):
 
         soup = BeautifulSoup(response.content, features="html.parser")
 
-        display_link = soup.select_one(f'a[href="{test_molecule_display_url}"]')
-        render_link = soup.select_one(f'a[href="{test_molecule_render_url}"]')
+        display_link = select_one(soup, f'a[href="{test_molecule_display_url}"]')
+        render_link = select_one(soup, f'a[href="{test_molecule_render_url}"]')
 
         self.assertEqual(display_link.text.strip(), "Pretty name for test molecule")
         self.assertEqual(render_link.text.strip(), "Pretty name for test molecule")
@@ -71,10 +71,10 @@ class ViewsTestCase(SimpleTestCase):
 
         soup = BeautifulSoup(response.content, features="html.parser")
 
-        display_link = soup.select_one(
-            f'.list__item>a[href="{test_molecule_display_url}"]'
+        display_link = select_one(
+            soup, f'.list__item>a[href="{test_molecule_display_url}"]'
         )
-        render_link = soup.select_one(f'a[href="{test_molecule_render_url}"]')
+        render_link = select_one(soup, f'a[href="{test_molecule_render_url}"]')
 
         self.assertEqual(display_link.text.strip(), "test_molecule_no_context.html")
         self.assertEqual(render_link.text.strip(), pattern_path)
@@ -95,10 +95,10 @@ class ViewsTestCase(SimpleTestCase):
 
         soup = BeautifulSoup(response.content, features="html.parser")
 
-        display_link = soup.select_one(
-            f'.list__item>a[href="{test_molecule_display_url}"]'
+        display_link = select_one(
+            soup, f'.list__item>a[href="{test_molecule_display_url}"]'
         )
-        render_link = soup.select_one(f'a[href="{test_molecule_render_url}"]')
+        render_link = select_one(soup, f'a[href="{test_molecule_render_url}"]')
 
         self.assertEqual(display_link.text.strip(), "test-molecule.html")
         self.assertEqual(render_link.text.strip(), pattern_path)
@@ -258,7 +258,7 @@ class ViewsTestCase(SimpleTestCase):
             "BASE_TEMPLATE_NAMES": ["patterns/base_page.html", "included-base.html"],
         }
         with TemporaryDirectory() as compiled:
-            Environment(loader=source).compile_templates(
+            Environment(loader=source, autoescape=True).compile_templates(
                 compiled, zip=None, ignore_errors=False
             )
             for loader in (source, ModuleLoader(compiled)):
@@ -279,10 +279,10 @@ class ViewsTestCase(SimpleTestCase):
                     ]:
                         response = self.client.get(url, query)
                         soup = BeautifulSoup(response.content, "html.parser")
-                        self.assertEqual(soup.title.get_text(), title)
+                        self.assertEqual(select_one(soup, "title").get_text(), title)
                         self.assertEqual(len(soup.select("main")), 1)
                         self.assertEqual(
-                            soup.select_one("main p").get_text(), "Included content"
+                            select_one(soup, "main p").get_text(), "Included content"
                         )
 
     def test_fragments(self):

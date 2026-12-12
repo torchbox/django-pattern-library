@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 import { nextControl } from './keyboard.js';
 
@@ -58,7 +58,7 @@ test('collapsed mobile navigation keeps focus in visible controls', async ({
     await expect(page.getByRole('status')).toHaveText('No results found.');
     await search.fill('test');
     await search.press('Enter');
-    await expect(page.getByRole('status')).toHaveText(/\d+ results? found\./);
+    await expect(page.getByRole('status')).toHaveText(/\d+ results? found\./u);
     await search.fill('');
     await expect(page.getByRole('status')).toBeEmpty();
     await expect(page.getByRole('navigation')).toBeVisible();

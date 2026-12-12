@@ -64,7 +64,7 @@ class ContextTestCase(SimpleTestCase):
             self.assertTrue(isinstance(value, SafeText))
 
         complex_value = context["complex"]
-        for key in complex_value.keys():
+        for key in complex_value:
             self.assertTrue(isinstance(key, str))
 
         nested_list = complex_value["nested_list"]
@@ -73,6 +73,7 @@ class ContextTestCase(SimpleTestCase):
                 self.assertTrue(isinstance(value, SafeText))
 
         nested_dict = complex_value["nested_dict"]
+        assert isinstance(nested_dict, dict)
         for key, value in nested_dict.items():
             self.assertTrue(isinstance(key, str))
             self.assertTrue(isinstance(value, SafeText))

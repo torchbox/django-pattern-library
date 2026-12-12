@@ -9,9 +9,11 @@ from django.test import SimpleTestCase
 
 from bs4 import BeautifulSoup
 
+from .utils import select_one
+
 
 class RenderPatternsTests(SimpleTestCase):
-    """Tests of the render_pattern command’s output, based on the test project’s templates"""
+    """Tests of the render_pattern command's output, based on the test project's templates"""
 
     def test_displays_patterns(self):
         stdout = io.StringIO()
@@ -98,7 +100,7 @@ patterns/atoms/icons/icon.html
 
 
 class RenderPatternsFileSystemTests(SimpleTestCase):
-    """Tests of the render_pattern command’s file system changes, based on the test project’s templates"""
+    """Tests of the render_pattern command's file system changes, based on the test project's templates"""
 
     def setUp(self):
         self.output = tempfile.mkdtemp()
@@ -189,18 +191,10 @@ class RenderPatternsFileSystemTests(SimpleTestCase):
                             self.output, section, "sprites/sprites.html"
                         ).read_text()
                         soup = BeautifulSoup(html, "html.parser")
-                        container = soup.main if wrap else soup
-                        preview = container.find("template")
-                        self.assertIsNotNone(preview)
-                        self.assertIsNotNone(
-                            preview.find_previous_sibling("svg").find(
-                                "symbol", id="close"
-                            )
-                        )
-                        self.assertTrue(
-                            preview.find_next_sibling("script")["src"].endswith(
-                                "/sprite-preview.js"
-                            )
+                        container = select_one(soup, "main") if wrap else soup
+                        select_one(container, 'svg:has(~ template) symbol[id="close"]')
+                        select_one(
+                            container, 'template ~ script[src$="/sprite-preview.js"]'
                         )
 
     def test_outputs_html(self):

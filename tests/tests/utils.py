@@ -1,6 +1,11 @@
-from django import VERSION as DJANGO_VERSION
+from django.urls import reverse as reverse
 
-if DJANGO_VERSION < (2,):
-    from django.core.urlresolvers import reverse  # noqa
-else:
-    from django.urls import reverse  # noqa
+from bs4 import Tag
+
+
+def select_one(root: Tag, selector: str) -> Tag:
+    """Require a matching element and identify the missing selector on failure."""
+    match = root.select_one(selector)
+    if match is None:
+        raise AssertionError(f"No element matched {selector!r}")
+    return match

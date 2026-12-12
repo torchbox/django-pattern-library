@@ -12,6 +12,6 @@
         <main>
             {% block content %}{% endblock %}
         </main>
-        <script src="{{ static('main.js') }}"></script>
+        <script{% if csp_nonce is defined and csp_nonce is not none %} nonce="{{ csp_nonce }}"{% endif %} src="{{ static('main.js') }}"></script>
     </body>
 </html>

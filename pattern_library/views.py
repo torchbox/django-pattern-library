@@ -1,8 +1,11 @@
 import json
+from collections.abc import Iterator
+from typing import cast
 from xml.etree import ElementTree
 
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.template.loader import get_template
+from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.html import escape
@@ -15,6 +18,8 @@ from django.views.generic.base import TemplateView
 from pattern_library import get_base_template_names, get_pattern_base_template_name
 from pattern_library.exceptions import PatternLibraryEmpty, TemplateIsNotPattern
 from pattern_library.utils import (
+    PatternEntry,
+    PatternGroup,
     get_pattern_config,
     get_pattern_config_str,
     get_pattern_markdown,
@@ -27,10 +32,13 @@ from pattern_library.utils import (
 
 
 class IndexView(TemplateView):
+    """Show the selected pattern and its source, configuration and documentation."""
+
     http_method_names = ("get",)
     template_name = "pattern_library/index.html"
 
-    def first_template_from_group(self, templates):
+    def first_template_from_group(self, templates: PatternGroup) -> PatternEntry | None:
+        """Find the first template in display order."""
         try:
             return templates["templates_stored"][0]
         except IndexError:
@@ -38,22 +46,24 @@ class IndexView(TemplateView):
                 return self.first_template_from_group(template_group)
         return None
 
-    def get_first_template(self, templates):
+    def get_first_template(self, templates: PatternGroup) -> str:
+        """Choose the starting pattern or explain an empty catalogue."""
         first_template = self.first_template_from_group(templates)
         if first_template:
             return first_template.origin.template_name
 
         sections = get_sections()
         if sections:
-            raise PatternLibraryEmpty(
-                "No templates found matching: '%s'" % str(sections)
-            )
+            raise PatternLibraryEmpty(f"No templates found matching: '{sections!s}'")
         else:
             raise PatternLibraryEmpty(
                 "No 'SECTIONS' found in the 'PATTERN_LIBRARY' setting"
             )
 
-    def get(self, request, pattern_template_name=None):
+    def get(
+        self, request: HttpRequest, pattern_template_name: str | None = None
+    ) -> TemplateResponse:
+        """Build the navigation tree and the selected preview."""
         # Get all pattern templates
         renderer = get_renderer()
         templates = renderer.get_pattern_templates()
@@ -79,16 +89,23 @@ class IndexView(TemplateView):
         context["pattern_status"] = get_pattern_status(pattern_config)
         context["pattern_markdown"] = get_pattern_markdown(pattern_template_name)
 
-        return self.render_to_response(context)
+        return cast(TemplateResponse, self.render_to_response(context))
 
 
 class RenderPatternView(TemplateView):
+    """Serve a standalone pattern, wrapping partial templates in a page."""
+
     http_method_names = ("get",)
     template_name = get_pattern_base_template_name()
 
     @method_decorator(xframe_options_sameorigin)
-    def get(self, request, pattern_template_name=None):
-        ancestors = []
+    def get(  # pyright: ignore[reportIncompatibleMethodOverride]  # Full pages are already rendered.
+        self, request: HttpRequest, pattern_template_name: str | None = None
+    ) -> HttpResponse:
+        """Render the pattern and inspect its ancestors to detect full pages."""
+        if pattern_template_name is None:
+            raise Http404
+        ancestors: list[str] = []
         try:
             rendered_pattern = render_pattern(
                 request, pattern_template_name, ancestors=ancestors
@@ -98,14 +115,15 @@ class RenderPatternView(TemplateView):
 
         if set(ancestors).isdisjoint(get_base_template_names()):
             context = self.get_context_data()
-            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)
-            return self.render_to_response(context)
+            context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)  # noqa: S308 - rendered template HTML
+            return cast(TemplateResponse, self.render_to_response(context))
 
-        return HttpResponse(rendered_pattern)
+        return HttpResponse(rendered_pattern)  # pyright: ignore[reportArgumentType]  # Django accepts str and bytes.
 
 
 @csrf_exempt
-def render_pattern_api(request):
+def render_pattern_api(request: HttpRequest) -> HttpResponse:
+    """Render a pattern using the supplied JSON configuration."""
     data = json.loads(request.body.decode("utf-8"))
     template_name = data["template_name"]
     config = data["config"]
@@ -117,10 +135,10 @@ def render_pattern_api(request):
     except TemplateIsNotPattern as exc:
         raise Http404 from exc
 
-    return HttpResponse(rendered_pattern)
+    return HttpResponse(rendered_pattern)  # pyright: ignore[reportArgumentType]  # Django accepts str and bytes.
 
 
-def _pattern_group_listing(group, namespace):
+def _pattern_group_listing(group: PatternGroup, namespace: str) -> dict[str, object]:
     patterns = []
     for template in group["templates_stored"]:
         name = template.origin.template_name
@@ -142,13 +160,21 @@ def _pattern_group_listing(group, namespace):
     }
 
 
+def _namespace(request: HttpRequest) -> str:
+    match = request.resolver_match
+    if match is None:
+        raise Http404
+    return str(match.namespace)
+
+
 @require_safe
-def pattern_list_api(request):
+def pattern_list_api(request: HttpRequest) -> JsonResponse:
+    """Return the nested catalogue with links to each preview."""
     tree = get_renderer().get_pattern_templates()
-    return JsonResponse(_pattern_group_listing(tree, request.resolver_match.namespace))
+    return JsonResponse(_pattern_group_listing(tree, _namespace(request)))
 
 
-def _pattern_template_names(group):
+def _pattern_template_names(group: PatternGroup) -> Iterator[str]:
     for template in group["templates_stored"]:
         yield template.origin.template_name
     for child in group["template_groups"].values():
@@ -156,12 +182,13 @@ def _pattern_template_names(group):
 
 
 @require_safe
-def sitemap(request):
+def sitemap(request: HttpRequest) -> HttpResponse:
+    """List each unique standalone preview URL for crawlers."""
     root = ElementTree.Element(
         "urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
     )
     tree = get_renderer().get_pattern_templates()
-    view_name = f"{request.resolver_match.namespace}:render_pattern"
+    view_name = f"{_namespace(request)}:render_pattern"
     for template_name in dict.fromkeys(_pattern_template_names(tree)):
         path = reverse(view_name, args=[template_name])
         location = ElementTree.SubElement(ElementTree.SubElement(root, "url"), "loc")

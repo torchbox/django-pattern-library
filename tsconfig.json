@@ -7,7 +7,18 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    "exactOptionalPropertyTypes": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "verbatimModuleSyntax": true
   },
-  "include": ["pattern_library/static/pattern_library/src/ts/**/*.ts"]
+  "include": [
+    "pattern_library/static/pattern_library/src/ts/**/*.ts",
+    "tests/frontend/*.ts"
+  ]
 }

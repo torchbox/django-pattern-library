@@ -1,18 +1,24 @@
-export default function () {
+export function tabbedContent() {
     const list = document.querySelector('.tabbed-content__list');
-    if (!list) return;
+    if (!list) {
+        return;
+    }
 
     const tabs = [
         ...list.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'),
     ].flatMap((link) => {
         const panel = document.getElementById(link.hash.slice(1));
         const heading = link.closest('.tabbed-content__heading');
-        if (!panel || !heading) return [];
+        if (!(panel && heading)) {
+            return [];
+        }
         return [{ link, panel, heading }];
     });
 
     const first = tabs[0];
-    if (!first) return;
+    if (!first) {
+        return;
+    }
     list.setAttribute('role', 'tablist');
 
     function select(selected: HTMLAnchorElement) {
@@ -47,7 +53,9 @@ export default function () {
                 Home: 0,
                 End: tabs.length - 1,
             }[event.key];
-            if (next === undefined) return;
+            if (next === undefined) {
+                return;
+            }
             event.preventDefault();
             tabs[next]?.link.focus();
         });

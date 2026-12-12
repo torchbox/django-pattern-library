@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import cast
 from unittest import TestCase
 
 from django.test import override_settings
@@ -6,7 +7,12 @@ from django.test import override_settings
 from hypothesis import example, given
 from hypothesis import strategies as st
 
-from pattern_library.utils import get_renderer, sort_pattern_entries
+from pattern_library.utils import (
+    PatternEntry,
+    PatternGroup,
+    get_renderer,
+    sort_pattern_entries,
+)
 
 
 class PatternDiscoveryProperties(TestCase):
@@ -20,11 +26,25 @@ class PatternDiscoveryProperties(TestCase):
     )
     def test_group_order_is_independent_of_discovery_order(self, names):
         templates = [
-            SimpleNamespace(pattern_filename=filename, pattern_name=name)
+            cast(
+                PatternEntry,
+                SimpleNamespace(
+                    pattern_filename=filename,
+                    pattern_name=name,
+                    pattern_status="",
+                    origin=SimpleNamespace(template_name=filename),
+                ),
+            )
             for filename, name in names.items()
         ]
-        child = {"templates_stored": list(reversed(templates)), "template_groups": {}}
-        group = {"templates_stored": templates, "template_groups": {"child": child}}
+        child: PatternGroup = {
+            "templates_stored": list(reversed(templates)),
+            "template_groups": {},
+        }
+        group: PatternGroup = {
+            "templates_stored": templates,
+            "template_groups": {"child": child},
+        }
 
         sort_pattern_entries(group)
 

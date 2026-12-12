@@ -1,3 +1,4 @@
+from typing import ClassVar
 from xml.etree import ElementTree
 
 from django.test import SimpleTestCase, override_settings
@@ -75,12 +76,14 @@ class PatternListTests(SimpleTestCase):
 
 @override_settings(ROOT_URLCONF=__name__)
 class SitemapTests(SimpleTestCase):
-    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    ns: ClassVar = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
     @override_settings(ALLOWED_HOSTS=["design.example.org"])
     def test_absolute_render_urls_for_both_engines_in_this_mount(self):
         response = self.client.get(
-            reverse("design:sitemap"), secure=True, HTTP_HOST="design.example.org"
+            reverse("design:sitemap"),
+            secure=True,
+            headers={"host": "design.example.org"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/xml")
@@ -94,7 +97,12 @@ class SitemapTests(SimpleTestCase):
         self.assertIn(
             prefix + "patterns_jinja/components/button/button.html", locations
         )
-        self.assertTrue(all(location.startswith(prefix) for location in locations))
+        self.assertTrue(
+            all(
+                location is not None and location.startswith(prefix)
+                for location in locations
+            )
+        )
         self.assertEqual(len(locations), len(set(locations)))
 
     @override_settings(PATTERN_LIBRARY={"SECTIONS": []})

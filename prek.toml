@@ -17,8 +17,8 @@ types = ["python"]
 
 [[repos.hooks]]
 id = "biome"
-name = "Biome format"
-entry = "pnpm exec biome format --no-errors-on-unmatched --files-ignore-unknown=true"
+name = "Biome checks"
+entry = "pnpm exec biome check --diagnostic-level=warn --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true"
 language = "system"
 types = ["text"]
 

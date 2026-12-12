@@ -1,3 +1,4 @@
+import contextlib
 import os
 import subprocess
 import sys
@@ -22,10 +23,8 @@ class PatternLibraryLoaderTestCase(SimpleTestCase):
     def tearDown(self):
         super().tearDown()
         # Make sure any custom tag is unregistered after every test
-        try:
+        with contextlib.suppress(KeyError):
             unregister_yaml_tag("customtag")
-        except KeyError:
-            pass
 
     def _get_context(self, yaml_str):
         # Use mock.patch to avoid having to create actual files on disk
@@ -35,9 +34,7 @@ class PatternLibraryLoaderTestCase(SimpleTestCase):
             return get_pattern_context("mocked.html")
 
     def assertContextEqual(self, yaml_str, expected, msg=None):
-        """
-        Check that the given yaml string can be loaded and results in the given context.
-        """
+        """Check that the given yaml string can be loaded and results in the given context."""
         context = self._get_context(yaml_str)
         self.assertEqual(context, expected, msg=msg)
 

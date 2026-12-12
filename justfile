@@ -27,7 +27,7 @@ _test-suite:
 
 # Resolve the published runtime requirements in a fresh environment.
 [positional-arguments]
-test-deps python resolution:
+test-deps python resolution django="Django":
     #!/usr/bin/env bash
     set -euo pipefail
     workdir=$(mktemp -d)
@@ -39,20 +39,27 @@ test-deps python resolution:
         echo 'setuptools<67.5' > "$workdir/constraints.txt"
         export UV_CONSTRAINT="$workdir/constraints.txt"
     fi
-    uv pip install --resolution "$2" -r pyproject.toml
+    uv pip install --resolution "$2" -r pyproject.toml "$3"
+    # Exercise the application before installing the optional Jinja backend.
+    "$VIRTUAL_ENV/bin/python" -X dev -W error -m tests.without_jinja
     uv pip install --group test
     PATH="$VIRTUAL_ENV/bin:$PATH" just _test-suite
 
 lint:
+    git ls-files -z '*.py' | xargs -0 uv run django-upgrade --target-version 5.2 --check
     uv run ruff check .
     uv run ruff format --check .
     uv run ty check --error-on-warning
+    uv run pyright
     uv run lint-imports
     pnpm lint
 
 format:
     uv run ruff format .
     pnpm format
+
+verify-types:
+    uv run pyright --verifytypes pattern_library --ignoreexternal
 
 docs:
     uv run mkdocs build --strict

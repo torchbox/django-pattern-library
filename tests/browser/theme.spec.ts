@@ -1,10 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 for (const [scheme, background, brand] of [
     ['light', 'rgb(255, 255, 255)', 'rgb(53, 68, 110)'],
     ['dark', 'rgb(23, 27, 29)', 'rgb(194, 212, 255)'],
-]) {
+] as const) {
     test(`default and branded shell in ${scheme} mode`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.goto('pattern/patterns/pages/test_page/test_page.html');

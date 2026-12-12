@@ -23,5 +23,5 @@
     {% set name="__icon__" %}
     {% include "patterns_jinja/components/icons/icon.html" %}
 </template>
-<script src="{{ static('sprite-preview.js') }}"></script>
+<script{% if csp_nonce is defined and csp_nonce is not none %} nonce="{{ csp_nonce }}"{% endif %} src="{{ static('sprite-preview.js') }}"></script>
 {% endif %}

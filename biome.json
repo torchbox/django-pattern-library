@@ -11,8 +11,13 @@
       "!!.agents",
       "!!**/dist",
       "!!site",
-      "!**/*.html",
-      "!pnpm-lock.yaml"
+      "!pnpm-lock.yaml",
+      "!pattern_library/templates/**/*.html",
+      "!tests/**/*templates/**/*.html",
+      "!tests/jinja2/**/*.html",
+      "!docs/overrides/**/*.html",
+      "!tests/static/main.js",
+      "!tests/static/sprite-preview.js"
     ]
   },
   "formatter": {
@@ -38,5 +43,114 @@
     "formatter": {
       "quoteStyle": "single"
     }
-  }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "all",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "noArrayForEach": "warn",
+        "noAsyncPromiseFinally": "error",
+        "noAwaitInPromiseMethods": "error",
+        "noPromiseExecutorReturn": "error"
+      },
+      "correctness": {
+        "useQwikValidLexicalScope": "off",
+        "useImportExtensions": {
+          "level": "error",
+          "options": {
+            "extensionMappings": {
+              "ts": "js"
+            }
+          }
+        }
+      },
+      "style": {
+        "useConsistentTestIt": {
+          "level": "error",
+          "options": {
+            "function": "test",
+            "withinDescribe": "test"
+          }
+        }
+      }
+    },
+    "domains": {
+      "playwright": "all",
+      "test": "all",
+      "types": "all",
+      "project": "all"
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["*.config.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          },
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["tests/browser/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useTopLevelRegex": "off",
+            "noAwaitInLoops": "off"
+          },
+          "correctness": {
+            "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/components/_list.scss",
+        "**/components/_tabbed-listing.scss",
+        "**/components/_iframe.scss"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDescendingSpecificity": "off"
+          },
+          "suspicious": {
+            "useBaseline": {
+              "level": "warn",
+              "options": {
+                "allowProperties": ["resize", "user-select"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["tests/templates/patterns/atoms/sprites/sprites.yaml"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noEmptySource": "off"
+          }
+        }
+      }
+    }
+  ]
 }

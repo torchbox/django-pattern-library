@@ -7,6 +7,8 @@ from django.test import SimpleTestCase, override_settings
 
 from bs4 import BeautifulSoup
 
+from .utils import select_one
+
 
 class PatternLibraryThemeTests(SimpleTestCase):
     def render_css(self):
@@ -18,8 +20,10 @@ class PatternLibraryThemeTests(SimpleTestCase):
         soup = BeautifulSoup(
             render_to_string("pattern_library/base.html"), "html.parser"
         )
-        self.assertEqual(soup.h1.get_text(strip=True), "Django Pattern Library")
-        self.assertEqual(soup.title.string, "Django Pattern Library")
+        self.assertEqual(
+            select_one(soup, "h1").get_text(strip=True), "Django Pattern Library"
+        )
+        self.assertEqual(select_one(soup, "title").string, "Django Pattern Library")
         self.assertEqual(
             [link["href"] for link in soup.select('link[rel="stylesheet"]')],
             ["/static/pattern_library/dist/bundle.css"],
@@ -60,11 +64,13 @@ class PatternLibraryThemeTests(SimpleTestCase):
                 "/last.css",
             ],
         )
-        self.assertEqual(soup.h1.string, "Design <em>system</em>")
-        self.assertEqual(soup.title.string, soup.h1.string)
-        self.assertIsNotNone(soup.select_one('head script[src="/project.js"]'))
-        self.assertEqual(soup.select_one("nav li").string, "Project navigation")
-        self.assertEqual(soup.select_one("aside p").string, "Project sidebar")
+        self.assertEqual(select_one(soup, "h1").string, "Design <em>system</em>")
+        self.assertEqual(
+            select_one(soup, "title").string, select_one(soup, "h1").string
+        )
+        select_one(soup, 'head script[src="/project.js"]')
+        self.assertEqual(select_one(soup, "nav li").string, "Project navigation")
+        self.assertEqual(select_one(soup, "aside p").string, "Project sidebar")
 
     @override_settings(
         DEBUG=False,
@@ -76,15 +82,18 @@ class PatternLibraryThemeTests(SimpleTestCase):
         PATTERN_LIBRARY={"CUSTOM_CSS": "missing.css"},
     )
     def test_missing_manifest_entry(self):
-        with TemporaryDirectory() as root, self.settings(STATIC_ROOT=root):
-            with self.assertRaisesMessage(ValueError, "missing.css"):
-                self.render_css()
+        with (
+            TemporaryDirectory() as root,
+            self.settings(STATIC_ROOT=root),
+            self.assertRaisesMessage(ValueError, "missing.css"),
+        ):
+            self.render_css()
 
     def test_invalid_stylesheet_settings(self):
         for paths in ({"path": "brand.css"}, ["brand.css", None]):
             with (
                 self.subTest(paths=paths),
                 self.settings(PATTERN_LIBRARY={"CUSTOM_CSS": paths}),
+                self.assertRaisesMessage(ImproperlyConfigured, "CUSTOM_CSS"),
             ):
-                with self.assertRaisesMessage(ImproperlyConfigured, "CUSTOM_CSS"):
-                    self.render_css()
+                self.render_css()

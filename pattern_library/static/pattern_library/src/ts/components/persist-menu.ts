@@ -4,10 +4,14 @@ function storageKey(
 ): string | null {
     const path: string[] = [];
     let group = button.parentElement;
-    if (!libraryRoot || !group?.matches('.js-list-item')) return null;
+    if (!(libraryRoot && group?.matches('.js-list-item'))) {
+        return null;
+    }
     while (group) {
-        const name = group.dataset.patternGroup;
-        if (!name) return null;
+        const name = group.dataset['patternGroup'];
+        if (!name) {
+            return null;
+        }
         path.unshift(name);
         group = group.parentElement?.closest('.js-list-item') ?? null;
     }
@@ -23,9 +27,11 @@ function setExpanded(button: HTMLButtonElement, open: boolean) {
     }
 }
 
-export default function () {
+export function persistMenu() {
     const nav = document.getElementById('sidebar-nav');
-    if (!nav) return;
+    if (!nav) {
+        return;
+    }
     // Older sidebar templates identify the active pattern only by its link.
     if (!nav.querySelector('[aria-current="page"]')) {
         const current = [
@@ -47,15 +53,20 @@ export default function () {
     for (const button of nav.querySelectorAll<HTMLButtonElement>(
         '.js-toggle-pattern',
     )) {
-        const key = storageKey(button, nav.dataset.libraryRoot);
+        const key = storageKey(button, nav.dataset['libraryRoot']);
         controls.set(button, key);
         button.addEventListener('click', () => {
             const open = button.getAttribute('aria-expanded') !== 'true';
             setExpanded(button, open);
-            if (key === null) return;
+            if (key === null) {
+                return;
+            }
             try {
-                if (open) window.localStorage.setItem(key, 'open');
-                else window.localStorage.removeItem(key);
+                if (open) {
+                    globalThis.localStorage.setItem(key, 'open');
+                } else {
+                    globalThis.localStorage.removeItem(key);
+                }
             } catch {
                 // The disclosure remains usable when storage is unavailable.
             }
@@ -69,7 +80,7 @@ export default function () {
             );
             if (!open && key !== null) {
                 try {
-                    open = window.localStorage.getItem(key) === 'open';
+                    open = globalThis.localStorage.getItem(key) === 'open';
                 } catch {
                     // Showing the current pattern requires no stored state.
                 }
@@ -79,7 +90,9 @@ export default function () {
     }
 
     restore();
-    window.addEventListener('pageshow', (event) => {
-        if (event.persisted) restore();
+    globalThis.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            restore();
+        }
     });
 }

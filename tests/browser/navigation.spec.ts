@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 const molecule = 'patterns/molecules/test_molecule/test_molecule.html';
 const pagePattern = 'patterns/pages/test_page/test_page.html';
@@ -35,7 +35,7 @@ test('disclosures work when the browser denies access to storage', async ({
     page,
 }) => {
     await page.addInitScript(() =>
-        Object.defineProperty(window, 'localStorage', {
+        Object.defineProperty(globalThis, 'localStorage', {
             get() {
                 throw new DOMException('Storage unavailable', 'SecurityError');
             },
@@ -62,9 +62,12 @@ for (const legacyScope of ['whole sidebar', 'nested groups']) {
                 'DOMContentLoaded',
                 () => {
                     const nav = document.getElementById('sidebar-nav');
-                    if (!nav) return;
-                    if (scope === 'whole sidebar')
+                    if (!nav) {
+                        return;
+                    }
+                    if (scope === 'whole sidebar') {
                         nav.removeAttribute('data-library-root');
+                    }
                     const groups =
                         scope === 'whole sidebar'
                             ? '.js-list-item'
@@ -87,7 +90,7 @@ for (const legacyScope of ['whole sidebar', 'nested groups']) {
         await page.goto(`pattern/${molecule}?preview=1`);
         const current = page.locator(`a[id="${molecule}"]`);
         await expect(current).toHaveAttribute('aria-current', 'page');
-        await expect(current).toHaveClass(/is-active/);
+        await expect(current).toHaveClass(/is-active/u);
         await expect(current).toBeVisible();
 
         const atoms = page.getByRole('button', { name: 'Atoms', exact: true });
@@ -106,9 +109,10 @@ for (const legacyScope of ['whole sidebar', 'nested groups']) {
             'aria-expanded',
             legacyScope === 'whole sidebar' ? 'false' : 'true',
         );
-        if (legacyScope === 'nested groups') {
-            await expect(nested).toHaveAttribute('aria-expanded', 'false');
+        if (legacyScope === 'whole sidebar') {
+            await atoms.click();
         }
+        await expect(nested).toHaveAttribute('aria-expanded', 'false');
         await expect(
             page.getByRole('button', { name: 'Pages', exact: true }),
         ).toHaveAttribute('aria-expanded', 'false');
@@ -146,7 +150,7 @@ test('pattern status is visible and searchable while links keep their names', as
         await expect(result).toHaveAccessibleDescription(status);
         await expect(result).toHaveAttribute(
             'href',
-            /patterns\/molecules\/accordion\/accordion\.html$/,
+            /patterns\/molecules\/accordion\/accordion\.html$/u,
         );
     }
 });
