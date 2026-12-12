@@ -24,9 +24,12 @@ class _RenderOptions(TypedDict):
 
 
 class Command(BaseCommand):
+    """Export the configured catalogue to a directory of HTML files."""
+
     help = "Renders all django-pattern-library patterns to HTML files, in a directory structure."
 
     def add_arguments(self, parser: CommandParser) -> None:
+        """Configure the destination, dry run and fragment wrapping options."""
         super().add_arguments(parser)
         parser.add_argument(
             "--output",
@@ -49,6 +52,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, **options: Unpack[_RenderOptions]) -> None:
+        """Visit all patterns and report failures together at the end."""
         self.verbosity = options["verbosity"]
         self.dry_run = options["dry_run"]
         self.wrap_fragments = options["wrap_fragments"]
@@ -83,12 +87,14 @@ class Command(BaseCommand):
             raise CommandError(f"Failed to render {self.failure_count} pattern(s).")
 
     def report_failure(self, template_name: str, error: Exception) -> None:
+        """Record one failed template and write the reason to stderr."""
         self.failure_count += 1
         self.stderr.write(f"{template_name}: {type(error).__name__}: {error}")
 
     def render_group(
         self, request: HttpRequest, parent_dir: Path, pattern_templates: PatternGroup
     ) -> None:
+        """Render the current group before processing its child directories."""
         for template in pattern_templates["templates_stored"]:
             if self.verbosity >= 2:
                 self.stderr.write(f"Pattern: {template.pattern_filename}")
@@ -121,6 +127,7 @@ class Command(BaseCommand):
             self.render_group(request, group_parent, subgroup)
 
     def render_pattern(self, request: HttpRequest, pattern_template_name: str) -> str:
+        """Render one pattern and optionally wrap fragments in the configured base."""
         if not self.wrap_fragments:
             return render_pattern(request, pattern_template_name)
 

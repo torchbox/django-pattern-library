@@ -13,6 +13,15 @@ declare global {
 
 async function collectViolations(page: Page) {
     const violations: string[] = [];
+    // Firefox can report parser-time violations before the frame listener runs.
+    page.on('console', (message) => {
+        if (
+            message.type() === 'error' &&
+            message.text().includes('Content-Security-Policy')
+        ) {
+            violations.push(`${message.location().url} ${message.text()}`);
+        }
+    });
     await page.exposeFunction(
         'recordCspViolation',
         (url: string, directive: string, blocked: string) => {
@@ -196,21 +205,23 @@ controlTest(
     async ({ page }) => {
         await page.setExtraHTTPHeaders({ 'X-DPL-Test-Policy': 'same-origin' });
         const violations = await collectViolations(page);
+        // Deliver the violation as page content so browser automation privileges
+        // cannot bypass the policy when inserting the style.
+        await page.route('**/render-pattern/**', async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace(
+                '</head>',
+                '<style>body { --blocked-control: unexpected; }</style></head>',
+            );
+            await route.fulfill({ response, body });
+        });
         await page.goto('./');
-        await page
-            .frameLocator('iframe')
-            .locator('body')
-            .evaluate((body) => {
-                const style = document.createElement('style');
-                style.textContent = 'body { --blocked-control: unexpected; }';
-                body.append(style);
-            });
         await expect
             .poll(() =>
                 violations.some(
                     (message) =>
                         message.includes('/render-pattern/') &&
-                        message.includes('style-src-elem inline'),
+                        message.includes('style-src-elem'),
                 ),
             )
             .toBe(true);

@@ -1,6 +1,6 @@
 import json
 from collections.abc import Iterator
-from typing import Protocol, cast
+from typing import cast
 from xml.etree import ElementTree
 
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
@@ -18,6 +18,7 @@ from django.views.generic.base import TemplateView
 from pattern_library import get_base_template_names, get_pattern_base_template_name
 from pattern_library.exceptions import PatternLibraryEmpty, TemplateIsNotPattern
 from pattern_library.utils import (
+    PatternEntry,
     PatternGroup,
     get_pattern_config,
     get_pattern_config_str,
@@ -30,24 +31,16 @@ from pattern_library.utils import (
 )
 
 
-class _Origin(Protocol):
-    template_name: str
-
-
-class _Template(Protocol):
-    origin: _Origin
-
-
 class IndexView(TemplateView):
     """Show the selected pattern and its source, configuration and documentation."""
 
     http_method_names = ("get",)
     template_name = "pattern_library/index.html"
 
-    def first_template_from_group(self, templates: PatternGroup) -> _Template | None:
+    def first_template_from_group(self, templates: PatternGroup) -> PatternEntry | None:
         """Find the first template in display order."""
         try:
-            return cast(_Template, templates["templates_stored"][0])
+            return templates["templates_stored"][0]
         except IndexError:
             for template_group in templates["template_groups"].values():
                 return self.first_template_from_group(template_group)
@@ -183,7 +176,7 @@ def pattern_list_api(request: HttpRequest) -> JsonResponse:
 
 def _pattern_template_names(group: PatternGroup) -> Iterator[str]:
     for template in group["templates_stored"]:
-        yield cast(str, template.origin.template_name)
+        yield template.origin.template_name
     for child in group["template_groups"].values():
         yield from _pattern_template_names(child)
 

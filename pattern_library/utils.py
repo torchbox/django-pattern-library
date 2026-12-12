@@ -33,10 +33,14 @@ if TYPE_CHECKING:
     from django.template.backends.jinja2 import Template as JinjaTemplate
 
 
+class _PatternOrigin(Protocol):
+    template_name: str
+
+
 class PatternEntry(Protocol):
     """Navigation metadata attached to compiled templates during discovery."""
 
-    origin: Any  # Each Django template backend supplies its own origin class.
+    origin: _PatternOrigin
     pattern_name: str
     pattern_filename: str
     pattern_status: str
@@ -89,12 +93,14 @@ def section_for(template_folder: str) -> tuple[str | None, str | None]:
 
 
 def base_dict() -> PatternGroup:
+    """Create an empty navigation group."""
     return {"templates_stored": [], "template_groups": {}}
 
 
 def order_dict(
     dictionary: Mapping[str, _Value], key_sort: Callable[[str], int] | None = None
 ) -> dict[str, _Value]:
+    """Return a dictionary ordered by key or by the supplied section ranking."""
     # Order a dictionary by the keys
     values = list(dictionary.items())
     if not key_sort:
@@ -165,6 +171,7 @@ def mark_context_strings_safe(
     parent: list[Any] | dict[Any, Any] | None = None,
     subscript: object = None,
 ) -> None:
+    """Mark strings from trusted pattern configuration as HTML in place."""
     if isinstance(value, list):
         for index, sub_value in enumerate(value):
             mark_context_strings_safe(sub_value, parent=value, subscript=index)
@@ -250,6 +257,7 @@ def render_pattern(
 
 
 def get_renderer() -> type[TemplateRenderer]:
+    """Return the renderer shared by the library and the export command."""
     return TemplateRenderer
 
 
@@ -292,6 +300,8 @@ def _templates_in_folder(
 
 
 class TemplateRenderer:
+    """Discover patterns and dispatch source and inheritance lookups to their backend."""
+
     @classmethod
     def get_pattern_templates(
         cls, *, on_error: Callable[[str, Exception], None] | None = None
@@ -317,8 +327,7 @@ class TemplateRenderer:
                     root, files, lookup_dir, base_path, on_error
                 )
                 if found_templates:
-                    lookup_dir_relpath = os.path.relpath(root, lookup_dir)
-                    sub_folders = os.path.relpath(lookup_dir_relpath, path)
+                    sub_folders = os.path.relpath(base_path, path)
                     templates_to_store = templates
                     for folder in [section, *(Path(sub_folders).parts or (".",))]:
                         templates_to_store = templates_to_store[
@@ -345,12 +354,14 @@ class TemplateRenderer:
 
     @classmethod
     def get_pattern_source(cls, template: DjangoTemplate | JinjaTemplate) -> str:
+        """Return escaped source for the template information panel."""
         return cls._get_engine(template).get_pattern_source(template)
 
     @classmethod
     def get_template_ancestors(
         cls, template_name: str, context: Context | dict[str, Any] | None = None
     ) -> list[str]:
+        """Find the inheritance chain used to decide whether to wrap a preview."""
         template = get_template(template_name)
         return cls._get_engine(template).get_template_ancestors(
             template_name, context=context
@@ -366,8 +377,11 @@ class TemplateRenderer:
 
 
 class DTLTemplateRenderer:
+    """Read source and resolve parent templates with Django Templates."""
+
     @staticmethod
     def get_pattern_source(template: DjangoTemplate | JinjaTemplate) -> str:
+        """Return escaped source for the template information panel."""
         return cast(str, escape(template.template.source))
 
     @classmethod
@@ -403,8 +417,11 @@ class DTLTemplateRenderer:
 
 
 class JinjaTemplateRenderer:
+    """Read Jinja source files and trace inheritance during rendering."""
+
     @staticmethod
     def get_pattern_source(template: DjangoTemplate | JinjaTemplate) -> str:
+        """Return escaped source for the template information panel."""
         return cast(
             str, escape(Path(template.template.filename).read_text(encoding="utf-8"))
         )
@@ -416,6 +433,7 @@ class JinjaTemplateRenderer:
         context: Context | dict[str, Any] | None = None,
         ancestors: list[str] | None = None,
     ) -> list[str]:
+        """Find the inheritance chain used to decide whether to wrap a preview."""
         if ancestors is None:
             ancestors = []
         if context is None:

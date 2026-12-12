@@ -3,10 +3,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, cast
 
-from django.template import Context, ContextPopException, Library
+from django.template import Context, ContextPopException, Library, TemplateSyntaxError
 from django.template.base import (
     Parser,
-    TemplateSyntaxError,
     Token,
     token_kwargs,
 )
@@ -30,6 +29,7 @@ class ExtendsNode(DjangoExtendsNode):
     """A copy of Django's ExtendsNode that injects context from a file."""
 
     def render(self, context: Context) -> str:
+        """Render the child with parent defaults below its explicit context."""
         if is_pattern_library_context(context):
             parent_name = self.parent_name.resolve(context)
             parent_context = get_pattern_context(parent_name)
@@ -54,9 +54,7 @@ class ExtendsNode(DjangoExtendsNode):
 
 
 def merge_pattern_context(context: Context, pattern_context: dict[str, Any]) -> None:
-    # pattern_context is the included pattern's context from YAML
-    # context is the context from the template containing the include tag
-
+    """Fill missing include values and preserve explicit arguments."""
     # Looping over keys in pattern_context:
     #  - If a key is present in context and both values are dicts,
     #    update the pattern_context value with the context value
@@ -72,6 +70,7 @@ class IncludeNode(DjangoIncludeNode):
     """A copy of Django's IncludeNode that injects context from a file."""
 
     def render(self, context: Context) -> str:
+        """Render the include with the defaults and overrides for its pattern."""
         if is_pattern_library_context(context):
             template = self.template.resolve(context)
             pattern_context = get_pattern_context(template, for_include=True)
