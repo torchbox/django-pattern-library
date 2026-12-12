@@ -1,10 +1,10 @@
 from collections.abc import Callable
 from functools import wraps
-from typing import ParamSpec, TypeVar, overload
+from typing import ParamSpec, TypeVar, cast, overload
 
 from yaml.constructor import ConstructorError
 from yaml.loader import FullLoader
-from yaml.nodes import MappingNode, ScalarNode, SequenceNode
+from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 
 
 # Define our own yaml loader so we can register constructors on it without
@@ -13,19 +13,22 @@ class PatternLibraryLoader(FullLoader):
     pass
 
 
-def _yaml_tag_constructor(fn):
+def _yaml_tag_constructor(
+    fn: Callable[..., object],
+) -> Callable[[PatternLibraryLoader, Node], object]:
     """
     Convert the given function into a PyYAML-compatible constructor that
     correctly parses its args/kwargs.
     """
 
     @wraps(fn)
-    def constructor(loader, node):
-        args, kwargs = (), {}
+    def constructor(loader: PatternLibraryLoader, node: Node) -> object:
+        args: list[object] = []
+        kwargs: dict[str, object] = {}
         if isinstance(node, SequenceNode):
-            args = loader.construct_sequence(node, deep=True)
+            args = cast(list[object], loader.construct_sequence(node, deep=True))
         elif isinstance(node, MappingNode):
-            kwargs = loader.construct_mapping(node, deep=True)
+            kwargs = cast(dict[str, object], loader.construct_mapping(node, deep=True))
         elif isinstance(node, ScalarNode) and node.value:
             raise ConstructorError(
                 None,

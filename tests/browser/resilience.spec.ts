@@ -34,6 +34,7 @@ test('the mobile navigation icon reflects its state', async ({
     browserName,
     page,
 }) => {
+    // biome-ignore lint/suspicious/noSkippedTests: The reference pixels target Chromium.
     test.skip(
         browserName !== 'chromium',
         'The image references use Chromium rasterization',

@@ -18,7 +18,7 @@ _R = TypeVar("_R")
 
 
 class ContextModifierRegistry(defaultdict[str, list[Callable[..., object]]]):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(list)
         self.searched_for_modifiers = False
 
