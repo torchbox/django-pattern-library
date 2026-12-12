@@ -33,6 +33,8 @@ The pattern library is dependent on Django for rendering – but also supports e
 - For a component, [accordion.html](https://torchbox.github.io/django-pattern-library/demo/pattern/patterns/molecules/accordion/accordion.html)
 - For a page-level template, [person_page.html](https://torchbox.github.io/django-pattern-library/demo/pattern/patterns/pages/people/person_page.html)
 
+See how other projects organize their templates, supply sample data, and test rendered components in the [implementation examples](community/implementation-examples.md).
+
 ## Why this exists
 
 We want to make it possible for developers to maintain large pattern libraries with minimal fuss – no copy-pasting of templates between a static library and the “production” templates.
