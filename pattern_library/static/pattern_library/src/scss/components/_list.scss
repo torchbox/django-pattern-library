@@ -17,6 +17,11 @@
         }
     }
 
+    &--child > &__item > &__item-link {
+        margin-left: -30px;
+        padding-left: 25px;
+    }
+
     &--grandchild {
         padding-left: 15px;
     }

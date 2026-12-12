@@ -21,6 +21,10 @@ Example:
 {% include "patterns/molecules/cta/call_to_action.html" with call_to_action=call_to_action %}
 ```
 
+## Navigate the pattern library
+
+The sidebar keeps your configured sections. Within a section, a folder containing a single pattern links directly to that pattern. If neighboring links share a name, their folder names distinguish them. Folders containing multiple patterns or subfolders have a disclosure button.
+
 ## Test faster
 
 One of the main points of maintaining a pattern library is to be able to work on UI components in isolation from where they are used, which is very useful when testing components – access them directly in the pattern library, rather than always having to figure out where they are used, and manually navigating to them.

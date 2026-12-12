@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django import template
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
@@ -30,3 +32,14 @@ def pattern_library_custom_css():
 @register.simple_tag
 def pattern_library_site_title():
     return get_setting("SITE_TITLE")
+
+
+@register.simple_tag
+def ambiguous_singleton_folders(groups):
+    names = {
+        folder: str(group["templates_stored"][0].pattern_name).casefold()
+        for folder, group in groups.items()
+        if not group["template_groups"] and len(group["templates_stored"]) == 1
+    }
+    counts = Counter(names.values())
+    return {folder for folder, name in names.items() if counts[name] > 1}
