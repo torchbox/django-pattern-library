@@ -12,7 +12,11 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_safe
 from django.views.generic.base import TemplateView
 
-from pattern_library import get_base_template_names, get_pattern_base_template_name
+from pattern_library import (
+    get_base_template_names,
+    get_pattern_base_template_name,
+    get_viewports,
+)
 from pattern_library.exceptions import PatternLibraryEmpty, TemplateIsNotPattern
 from pattern_library.utils import (
     get_pattern_config,
@@ -69,6 +73,7 @@ class IndexView(TemplateView):
         pattern_config = get_pattern_config(pattern_template_name)
 
         context = self.get_context_data()
+        context["viewports"] = get_viewports()
         context["pattern_templates"] = templates
         context["pattern_template_name"] = pattern_template_name
         context["pattern_source"] = renderer.get_pattern_source(template)

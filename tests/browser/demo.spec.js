@@ -91,16 +91,21 @@ test('iframe reports its viewport after keyboard and free resizing', async ({
     await expect(
         preview.contentFrame().getByRole('heading', { level: 1 }),
     ).toHaveText('Test page');
-    await expect(preview).toHaveCSS('resize', 'both');
+    const resizer = page.locator('.iframe-resizer');
+    await expect(resizer).toHaveCSS('resize', 'both');
 
     const medium = page.getByRole('button', { name: 'M', exact: true });
+    await expect(medium).toHaveAccessibleDescription('768 pixels wide');
     await medium.focus();
     await page.keyboard.press('Enter');
     await expect(medium).toHaveAttribute('aria-pressed', 'true');
     const readout = page.locator('.js-iframe-size');
     await expect(readout).toHaveText(/^768 x \d+$/);
 
-    const box = await preview.boundingBox();
+    const beforeHeight = await preview.evaluate(
+        (frame) => frame.contentWindow.innerHeight,
+    );
+    const box = await resizer.boundingBox();
     const x = box.x + box.width - 3;
     const y = box.y + box.height - 3;
     await page.mouse.move(x, y);
@@ -114,11 +119,11 @@ test('iframe reports its viewport after keyboard and free resizing', async ({
         height: contentWindow.innerHeight,
     }));
     expect(size.width).toBeLessThan(768);
-    expect(size.height).toBeGreaterThan(box.height);
+    expect(size.height).toBeGreaterThan(beforeHeight);
     await expect(readout).toHaveText(`${size.width} x ${size.height}`);
     await page.getByRole('button', { name: 'Full' }).click();
     await expect(preview).toHaveCSS(
         'width',
-        `${await preview.evaluate((frame) => frame.parentElement.clientWidth)}px`,
+        `${await resizer.evaluate((element) => element.parentElement.clientWidth)}px`,
     );
 });

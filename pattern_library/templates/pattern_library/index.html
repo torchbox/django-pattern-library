@@ -1,4 +1,5 @@
 {% extends 'pattern_library/base.html' %}
+{% load l10n %}
 
 {% block content %}
     <section>
@@ -17,17 +18,19 @@
                     <span class="sr-only">Window sizes</span>
                     <span class="js-iframe-size"></span>
                 </h3>
-                <button class="button button--resize js-resize-iframe" data-resize="320">S</button>
-                <button class="button button--resize js-resize-iframe" data-resize="768">M</button>
-                <button class="button button--resize js-resize-iframe" data-resize="1024">L</button>
-                <button class="button button--resize js-resize-iframe is-active" data-resize="100">Full</button>
+                {% for label, preset in viewports %}
+                <button class="button button--resize js-resize-iframe" data-resize="{{ preset.width|unlocalize }}px" title="{{ preset.width }} pixels wide" aria-pressed="false">{{ label }}</button>
+                {% endfor %}
+                <button class="button button--resize js-resize-iframe is-active" data-resize="100%" title="Use the full available width" aria-pressed="true">Full</button>
             </div>
         </div>
 
         {% block custom_pattern_header %}
         {% endblock %}
 
-        <iframe class="iframe js-iframe is-animatable" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="Iframe pattern"></iframe>
+        <div class="iframe-resizer is-animatable">
+            <iframe class="iframe js-iframe" src="{% url 'pattern_library:render_pattern' pattern_template_name=pattern_template_name %}" title="{{ pattern_name }} preview"></iframe>
+        </div>
 
         <div class="tabbed-content">
             <ul class="tabbed-content__list" aria-label="Pattern information">
