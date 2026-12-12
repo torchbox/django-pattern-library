@@ -41,7 +41,7 @@ Once the server is started, the pattern library will be available at `http://loc
 
 ### Local development
 
-Install uv, just, Node 26 (or run `nvm install`), and the pnpm version in `package.json`.
+Install uv, just, Node 26 (run `fnm use --install-if-missing` with `.node-version`), and the pnpm version in `package.json`.
 From the repository root, run:
 
 ```sh
@@ -57,13 +57,15 @@ second terminal when editing frontend assets. Vite writes `bundle.js` and `bundl
 
 - `just test` runs the Django suite, including Hypothesis properties, and a dry run of the static pattern export.
 - `just format` applies Biome to web sources and Ruff to Python. Django templates retain their hand-written formatting.
-- `just lint` runs Ruff, ty, Import Linter, Biome, Stylelint and TypeScript. The prek hooks run formatting and lint checks for changed files.
-- `just test-browser` builds the assets and runs the Playwright interaction and axe accessibility tests against a local Django server. Install Chromium once as described below.
+- `just lint` runs django-upgrade, Ruff, ty, Pyright, Import Linter, Biome, Stylelint and TypeScript. The prek hooks run formatting and lint checks for changed files.
+- `just test-browser` builds the assets and runs the Playwright interaction, CSP and axe accessibility tests against a local Django server. Install Chromium once as described below.
 - `just docs` builds the MkDocs site in strict mode. Use `uv run mkdocs serve` to preview changes on port 8001.
 
-Development defaults to Python 3.15. CI tests the minimum direct runtime dependencies on Python 3.11 and the
-latest compatible dependencies on Python 3.12–3.15. Reproduce either resolution
-with `just test-deps 3.11 lowest-direct` or `just test-deps 3.15 highest`.
+Development defaults to Python 3.15. The maintainer lockfile starts at 3.11.5 to avoid legacy dependency fallbacks. The package supports Python 3.11 onwards.
+CI exercises Django 5.2 with the minimum direct dependencies on Python 3.11 and current patches on 3.14, Django 6.0 on 3.12 and Django 6.1 on 3.12–3.15.
+Run `just test-deps 3.11 lowest-direct` or select a release with `just test-deps 3.12 highest 'Django~=6.0.0'`.
+The recipe renders a Django page without Jinja before installing the test dependencies.
+Weekly jobs check Django main and run `uv audit --locked` and `pnpm audit`.
 Each run resolves the requirements from `pyproject.toml` in a fresh environment. Commit updates to `uv.lock` and `pnpm-lock.yaml` with their
 respective manifests.
 
@@ -112,7 +114,7 @@ Run `just test` for the full suite and export dry run. It also writes `htmlcov/i
 
 ### Browser and accessibility checks
 
-Changes to the shell or sprite examples should also work under `default-src 'self'`. Run `just build` and `pnpm exec playwright test csp.spec.js` to check resource loading and interactions in both the shell and its preview iframe.
+Run `just build` and `pnpm exec playwright test csp.spec.ts` on the default development Python to exercise the same-origin and Django nonce policies in the shell, previews and standalone pages. Use the shared fixture in `tests/browser/fixtures.ts` so unexpected browser errors fail the test.
 
 Use `just build` and `just serve`. Open `/pattern/patterns/molecules/button/button.html` for the library controls and `/render-pattern/patterns/molecules/button/button.html` for the rendered component on its own. A component can appear correct even when its navigation, configuration tab or surrounding page is broken.
 
@@ -125,29 +127,42 @@ pnpm exec playwright install chromium
 just test-browser
 ```
 
-The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain traces under `test-results/`. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
+The browser suite starts and stops its own test server. For simultaneous runs from different worktrees choose a free port, for example `DPL_BROWSER_PORT=8766 just test-browser`. To iterate on one test, run `just build` after changing frontend sources and use `pnpm exec playwright test -g 'part of the test name'`. Failed tests retain screenshots and traces under `test-results/`. CI also generates an HTML report. CI uploads the results as the `playwright-results` artifact. Open a trace locally with `pnpm exec playwright show-trace path/to/trace.zip`.
+
+CI runs Chromium. Review the collapsed and expanded menu snapshots when changing the navigation icon. Run `pnpm exec playwright test resilience.spec.ts --update-snapshots` to regenerate them, then inspect the image diff.
+
+To check the static demo, start Django with `uv run django-admin runserver --settings=tests.settings.production --pythonpath=.` and use another terminal:
+
+```sh
+wget --mirror --page-requisites --no-parent --directory-prefix=build/mirror http://127.0.0.1:8000/django-pattern-library/demo/
+DPL_STATIC_ROOT=build/mirror/127.0.0.1:8000 pnpm exec playwright test static.spec.ts
+```
+
+The mirror tests follow navigation links on a plain file server. A second check simulates a host adding script integrity attributes and matching CSP hashes.
 
 For changes to the theme, run the color and contrast tests in Chromium, Firefox and WebKit. These tests exercise the built stylesheet with system light/dark preferences, project overrides and the YAML panel open. When adjusting a palette, also inspect a preview with its own project styles to check how the two documents appear together.
 
 ```sh
 pnpm exec playwright install chromium firefox webkit
 just build
-pnpm exec playwright test --browser=all tests/browser/theme.spec.js
+pnpm exec playwright test --browser=all tests/browser/theme.spec.ts
 ```
 
 For changes to navigation, focus or announcements, run the interaction cases in all three engines:
 
 ```sh
-pnpm exec playwright test --browser=all tests/browser/accessibility.spec.js
+pnpm exec playwright test --browser=all tests/browser/accessibility.spec.ts
 ```
 
 For a screen-reader smoke test, start the demo with `just serve`. Use VoiceOver with Safari or NVDA with Firefox and follow the skip link to the main landmark. On a narrow viewport, open Pattern navigation, search for a pattern and confirm you hear the result count. Navigate into the preview and check that its frame is announced. Navigate the information tabs with the arrow keys, then Tab into the selected panel and read its content. Repeat with a search that returns no results and with the sidebar collapsed. Record the assistive technology, browser and versions and which controls and announcements worked. Keep the results of this listening test separate from automated axe and keyboard checks.
 
 ### Type and import checks
 
-The library’s browser code lives in `pattern_library/static/pattern_library/src/ts/`. Run `pnpm typecheck` to check it in strict mode, or `pnpm typecheck --watch` while editing. Vite handles bundling separately.
+The library’s browser code lives in `pattern_library/static/pattern_library/src/ts/`. Run `pnpm typecheck` to check it, the demo scripts, Playwright tests and tooling configurations in strict mode, or `pnpm typecheck --watch` while editing. Vite handles bundling separately.
 
-Run `uv run ty check --error-on-warning` to check the installed library's Python source. Check a single changed module during development with `uv run ty check pattern_library/context_modifiers.py`. When Django and Jinja return dynamic values, narrow the type at the point where the code knows what it received. For a public decorator, preserve the callable signature through registration and exercise its supported calling forms in a runtime test.
+Run `uv run ty check --error-on-warning` to check the library and tests. Pyright independently checks the package. Use `just verify-types` to inspect public API completeness. It exits non-zero while incomplete. Check a single changed module during development with `uv run ty check pattern_library/context_modifiers.py`. When Django and Jinja return dynamic values, narrow the type at the point where the code knows what it received. For a public decorator, preserve the callable signature through registration and exercise its supported calling forms in a runtime test.
+
+Run `pnpm lint:biome` for formatting, import organisation and linting. We enable all stable rules and the Playwright, test, project and types domains, plus nursery checks for unhandled and misused promises. Keep exceptions narrow. The Qwik lexical-scope check expects a different framework, tool configs require default exports and browser interactions often need sequential awaits. Stylelint handles SCSS specificity. Edit demo scripts in `tests/frontend/` and rebuild them with `just build`.
 
 Run `uv run lint-imports` to check the dependency graph. The packaged app must be usable independently of the demo/test project. Rendering modules can be called by HTTP views and the export command and must remain independent of those entry points. Import Linter checks transitive dependencies as well as direct imports. Ruff's `I` rules handle import ordering.
 

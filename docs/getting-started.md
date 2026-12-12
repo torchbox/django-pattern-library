@@ -17,7 +17,7 @@ uv add --dev django-pattern-library
 
 We support:
 
-- Django 4.2, 5.2, 6.0, 6.1
+- Django 5.2, 6.0, 6.1
 - Python 3.11, 3.12, 3.13, 3.14, 3.15
 - Django Templates and Jinja (experimental)
 - Modern “evergreen” desktop and mobile browsers

@@ -9,11 +9,13 @@
 
 ### Changed
 
+- Require Django 5.2 or later.
 - Support Python 3.11–3.15 and drop Python 3.10.
 - Load the pattern library stylesheet separately. If your project replaces `pattern_library/base.html`, add `<link rel="stylesheet" href="{% static 'pattern_library/dist/bundle.css' %}">` alongside the existing script.
 
 ### Fixed
 
+- Raise the intended import error when enabling Jinja tag overrides without Jinja installed.
 - Improve contrast for the default library header and keep iframe dimensions and preset selection in sync when resizing ([#99](https://github.com/torchbox/django-pattern-library/issues/99), [#102](https://github.com/torchbox/django-pattern-library/issues/102)).
 - Fix duplicate main landmarks on demo search pages and Jinja page bases, and keep generated sprite lists inside the main landmark ([#300](https://github.com/torchbox/django-pattern-library/issues/300), [#304](https://github.com/torchbox/django-pattern-library/issues/304), [#323](https://github.com/torchbox/django-pattern-library/issues/323), [#327](https://github.com/torchbox/django-pattern-library/issues/327))
 - Change the way template directories are determined to work with Jinja2 APP_DIRS deployments ([#269](https://github.com/torchbox/django-pattern-library/issues/269))

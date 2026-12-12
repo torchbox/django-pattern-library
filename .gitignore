@@ -48,6 +48,9 @@ pip-delete-this-directory.txt
 # -------------------------------------------------
 htmlcov/
 /test-results/
+/playwright-report/
+/tests/static/main.js
+/tests/static/sprite-preview.js
 .tox/
 .coverage
 .coverage.*

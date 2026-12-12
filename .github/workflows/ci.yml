@@ -4,19 +4,30 @@ on:
     branches:
       - main
   pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python: ['3.12', '3.13', '3.14', '3.15']
+        django: ['Django~=6.1.0']
         resolution: [highest]
         include:
           - python: '3.11'
             resolution: lowest-direct
+            django: 'Django~=5.2.0'
+          - python: '3.14'
+            resolution: highest
+            django: 'Django~=5.2.0'
+          - python: '3.12'
+            resolution: highest
+            django: 'Django~=6.0.0'
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -25,7 +36,34 @@ jobs:
       - uses: extractions/setup-just@v4.0.0
         with:
           just-version: 1.59.0
-      - run: just test-deps "${{ matrix.python }}" "${{ matrix.resolution }}"
+      - run: just test-deps "${{ matrix.python }}" "${{ matrix.resolution }}" "${{ matrix.django }}"
+  django_main:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: extractions/setup-just@v4.0.0
+        with:
+          just-version: 1.59.0
+      - run: just test-deps 3.15 highest 'Django @ git+https://github.com/django/django.git@main'
+  audit:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v6.1.1
+      - run: uv audit --locked
+      - run: pnpm audit
+        if: success() || failure()
   build_site:
     needs: test
     runs-on: ubuntu-latest
@@ -39,7 +77,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/setup-node@v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: .node-version
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - uses: extractions/setup-just@v4.0.0
@@ -53,18 +91,24 @@ jobs:
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: just test-browser
         id: browser
-      - uses: actions/upload-artifact@v7.0.2
-        if: failure() && steps.browser.outcome == 'failure'
-        with:
-          name: playwright-results
-          path: test-results/
-          if-no-files-found: ignore
-          retention-days: 7
-      - run: uv run django-admin runserver --settings=tests.settings.production --pythonpath=. &
+      - run: uv run django-admin runserver --noreload --settings=tests.settings.production --pythonpath=. &
       # Docs website build.
       - run: uv run mkdocs build --strict
       # Demo website build.
       - run: wget --mirror --page-requisites --no-parent --no-verbose http://localhost:8000/django-pattern-library/demo/
+      - run: pnpm exec playwright test static.spec.ts
+        id: mirror
+        env:
+          DPL_STATIC_ROOT: localhost:8000
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure() && (steps.browser.outcome == 'failure' || steps.mirror.outcome == 'failure')
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
       - run: mv localhost:8000/django-pattern-library/demo site
       # Demo render_patterns.
       - shell: bash
