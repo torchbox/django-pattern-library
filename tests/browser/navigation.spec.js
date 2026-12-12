@@ -114,3 +114,39 @@ for (const legacyScope of ['whole sidebar', 'nested groups']) {
         ).toHaveAttribute('aria-expanded', 'false');
     });
 }
+test('pattern status is visible and searchable while links keep their names', async ({
+    page,
+}) => {
+    await page.goto('pattern/patterns/molecules/accordion/accordion.html');
+    const name = 'accordion.html';
+    const status = 'Status: In review';
+    await expect(
+        page.getByRole('main').getByText(status, { exact: true }),
+    ).toBeVisible();
+    const entry = page
+        .getByRole('navigation')
+        .getByRole('link', { name, exact: true });
+    await expect(entry).toHaveAccessibleDescription(status);
+    await expect(entry.getByText(status)).toBeVisible();
+
+    const search = page.getByRole('textbox', {
+        name: 'Search pattern library',
+    });
+    for (const query of [name, 'in review']) {
+        await search.fill(query);
+        await search.press('Enter');
+        const result = page
+            .locator('#js-pattern-search-results-container')
+            .getByRole('link', {
+                name,
+                exact: true,
+            })
+            .filter({ hasText: status });
+        await expect(result).toBeVisible();
+        await expect(result).toHaveAccessibleDescription(status);
+        await expect(result).toHaveAttribute(
+            'href',
+            /patterns\/molecules\/accordion\/accordion\.html$/,
+        );
+    }
+});

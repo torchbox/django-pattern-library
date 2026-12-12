@@ -119,6 +119,11 @@ def get_pattern_config(template_name):
     return {}
 
 
+def get_pattern_status(config):
+    status = config.get("status")
+    return status.strip() if isinstance(status, str) else ""
+
+
 def mark_context_strings_safe(value, parent=None, subscript=None):
     if isinstance(value, list):
         for index, sub_value in enumerate(value):
@@ -238,6 +243,7 @@ class TemplateRenderer:
                         else:
                             template.pattern_name = pattern_filename
 
+                        template.pattern_status = get_pattern_status(pattern_config)
                         template.pattern_filename = pattern_filename
 
                         found_templates.append(template)
