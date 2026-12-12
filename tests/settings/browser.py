@@ -12,9 +12,7 @@ PATTERN_LIBRARY = {**PATTERN_LIBRARY, "CUSTOM_CSS": "csp-project.css"}
 STATICFILES_DIRS = [Path(__file__).resolve().parents[1] / "csp_static"]
 MIDDLEWARE = ["tests.csp.policy_middleware", *MIDDLEWARE]
 TEMPLATES = deepcopy(TEMPLATES)
-TEMPLATES[0]["DIRS"].insert(
-    0, Path(__file__).resolve().parents[1] / "templates" / "csp_project"
-)
+TEMPLATES[0]["DIRS"].insert(0, "tests/templates/csp_project")
 
 if django.VERSION >= (6, 0):
     from django.utils.csp import CSP

@@ -70,6 +70,7 @@ def get_setting(attr: str) -> object: ...
 
 
 def get_setting(attr: str) -> object:
+    """Look up a project override, falling back to the library defaults."""
     from django.conf import settings
 
     library_settings: dict[str, object] = {**DEFAULT_SETTINGS}
@@ -78,20 +79,25 @@ def get_setting(attr: str) -> object:
 
 
 def get_pattern_template_suffix() -> str:
+    """Return the file suffix used for pattern discovery."""
     return get_setting("TEMPLATE_SUFFIX")
 
 
 def get_pattern_base_template_name() -> str:
+    """Return the template that wraps standalone fragments."""
     return get_setting("PATTERN_BASE_TEMPLATE_NAME")
 
 
 def get_base_template_names() -> Sequence[str]:
+    """Return the page ancestors that prevent double wrapping."""
     return get_setting("BASE_TEMPLATE_NAMES")
 
 
 def get_sections() -> Sections:
+    """Return the ordered sidebar sections and their template prefixes."""
     return get_setting("SECTIONS")
 
 
 def get_pattern_context_var_name() -> str:
+    """Return the context key marking a pattern-library render."""
     return "is_pattern_library"

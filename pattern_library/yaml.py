@@ -10,7 +10,7 @@ from yaml.nodes import MappingNode, Node, ScalarNode, SequenceNode
 # Define our own yaml loader so we can register constructors on it without
 # polluting the original loader from the library.
 class PatternLibraryLoader(FullLoader):
-    pass
+    """Keep project tag constructors separate from the global YAML loader."""
 
 
 def _yaml_tag_constructor(

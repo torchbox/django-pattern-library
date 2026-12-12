@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import TypedDict
 
 PROJECT_DIR = Path(__file__).resolve().parent
 BASE_DIR = PROJECT_DIR.parent
@@ -39,7 +40,22 @@ PATTERN_LIBRARY = {
     ],
 }
 
-TEMPLATES = [
+
+class _TemplateOptions(TypedDict, total=False):
+    context_processors: list[str]
+    builtins: list[str]
+    environment: str
+    extensions: list[str]
+
+
+class _TemplateBackend(TypedDict):
+    BACKEND: str
+    DIRS: list[str]
+    APP_DIRS: bool
+    OPTIONS: _TemplateOptions
+
+
+TEMPLATES: list[_TemplateBackend] = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [

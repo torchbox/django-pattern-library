@@ -18,11 +18,14 @@ _R = TypeVar("_R")
 
 
 class ContextModifierRegistry(defaultdict[str, list[Callable[..., object]]]):
+    """Store generic and template-specific context modifiers in execution order."""
+
     def __init__(self) -> None:
         super().__init__(list)
         self.searched_for_modifiers = False
 
     def search_for_modifiers(self) -> None:
+        """Load the pattern_contexts modules in installed apps once."""
         if not self.searched_for_modifiers:
             list(get_app_submodules("pattern_contexts"))
             self.searched_for_modifiers = True
@@ -68,6 +71,7 @@ class ContextModifierRegistry(defaultdict[str, list[Callable[..., object]]]):
         template: str | None = None,
         order: int = 0,
     ) -> Callable[_P, _R] | Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+        """Register a modifier directly or return a decorator for a specific template."""
         if func is None:
             return lambda modifier: self.register(
                 modifier, template=template, order=order
@@ -75,6 +79,7 @@ class ContextModifierRegistry(defaultdict[str, list[Callable[..., object]]]):
         return self.register(func, template=template, order=order)
 
     def get_for_template(self, template: str) -> list[Callable[..., object]]:
+        """Merge generic and template-specific modifiers in execution order."""
         self.search_for_modifiers()
         modifiers = self[GENERIC_CM_KEY] + self[template]
         return sorted(modifiers, key=attrgetter(ORDER_ATTR_NAME))
