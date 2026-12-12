@@ -2,13 +2,15 @@ export function resizeIframe() {
     const patternIframe =
         document.querySelector<HTMLIFrameElement>('.js-iframe');
     const size = document.querySelector('.js-iframe-size');
-    if (!patternIframe || !size) return;
+    if (!(patternIframe && size)) {
+        return;
+    }
 
     const resizeButtons = document.querySelectorAll<HTMLButtonElement>(
         '.js-resize-iframe[data-resize]',
     );
     function presetWidth(button: HTMLButtonElement) {
-        const width = button.dataset.resize;
+        const width = button.dataset['resize'];
         return width === '100' ? '100%' : `${width}px`;
     }
 

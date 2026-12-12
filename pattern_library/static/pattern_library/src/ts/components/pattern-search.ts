@@ -1,4 +1,4 @@
-export default function () {
+export function patternSearch() {
     const searchBox = document.querySelector<HTMLInputElement>(
         '#js-pattern-search-input',
     );
@@ -10,18 +10,26 @@ export default function () {
         'js-pattern-search-results-container',
     );
     const status = document.getElementById('pattern-search-status');
-    if (!searchBox || !patternListContainer || !searchResultsContainer) return;
+    if (!(searchBox && patternListContainer && searchResultsContainer)) {
+        return;
+    }
 
     searchBox.addEventListener('input', () => {
-        if (searchBox.value) return;
+        if (searchBox.value) {
+            return;
+        }
         searchResultsContainer.replaceChildren();
-        if (status) status.textContent = '';
+        if (status) {
+            status.textContent = '';
+        }
         patternListContainer.classList.remove('sidebar__nav--inactive');
     });
 
     searchBox.addEventListener('keyup', (event) => {
         const query = searchBox.value.toLowerCase();
-        if (event.key !== 'Enter' || !query) return;
+        if (event.key !== 'Enter' || !query) {
+            return;
+        }
 
         patternListContainer.classList.add('sidebar__nav--inactive');
         const matches = patternList.filter((item) =>
@@ -34,11 +42,11 @@ export default function () {
             link.textContent =
                 item.querySelector('.list__item-name')?.textContent ??
                 item.textContent;
-            const status = item.querySelector('.list__item-status');
-            if (status) {
+            const itemStatus = item.querySelector('.list__item-status');
+            if (itemStatus) {
                 const label = document.createElement('small');
                 label.className = 'list__item-status';
-                label.textContent = status.textContent;
+                label.textContent = itemStatus.textContent;
                 label.setAttribute('aria-hidden', 'true');
                 link.ariaDescription = label.textContent;
                 link.append(label);

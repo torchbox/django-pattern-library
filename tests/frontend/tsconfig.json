@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "moduleDetection": "legacy",
+    "noEmit": false,
+    "rootDir": ".",
+    "outDir": "../static"
+  },
+  "include": ["*.ts"]
+}

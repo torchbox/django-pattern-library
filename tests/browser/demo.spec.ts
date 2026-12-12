@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 import { nextControl } from './keyboard.js';
 
@@ -63,14 +63,18 @@ test('search preserves the text and destination of a pattern link', async ({
     await search.press('Enter');
     const result = page.getByRole('link', { name, exact: true });
     await expect(result).toBeVisible();
-    expect(await result.evaluate((link) => link.pathname)).toBe(href);
+    expect(
+        await result.evaluate(
+            (link) => link instanceof HTMLAnchorElement && link.pathname,
+        ),
+    ).toBe(href);
     await expect(page.locator('#custom-pattern-label')).toHaveCount(1);
 });
 
 for (const [template, title] of [
     [djangoPage, 'Test page'],
     [jinjaPage, 'Jinja test page'],
-]) {
+] as const) {
     test(`rendered full page passes accessibility checks: ${title}`, async ({
         page,
     }) => {
@@ -98,9 +102,12 @@ test('iframe reports its viewport after keyboard and free resizing', async ({
     await page.keyboard.press('Enter');
     await expect(medium).toHaveAttribute('aria-pressed', 'true');
     const readout = page.locator('.js-iframe-size');
-    await expect(readout).toHaveText(/^768 x \d+$/);
+    await expect(readout).toHaveText(/^768 x \d+$/u);
 
     const box = await preview.boundingBox();
+    if (!box) {
+        throw new Error('Cannot drag a hidden preview');
+    }
     const x = box.x + box.width - 3;
     const y = box.y + box.height - 3;
     await page.mouse.move(x, y);
@@ -109,16 +116,19 @@ test('iframe reports its viewport after keyboard and free resizing', async ({
     await page.mouse.up();
 
     await expect(medium).toHaveAttribute('aria-pressed', 'false');
-    const size = await preview.evaluate(({ contentWindow }) => ({
-        width: contentWindow.innerWidth,
-        height: contentWindow.innerHeight,
-    }));
+    const size = await preview
+        .contentFrame()
+        .locator('html')
+        .evaluate(() => ({
+            width: globalThis.innerWidth,
+            height: globalThis.innerHeight,
+        }));
     expect(size.width).toBeLessThan(768);
     expect(size.height).toBeGreaterThan(box.height);
     await expect(readout).toHaveText(`${size.width} x ${size.height}`);
     await page.getByRole('button', { name: 'Full' }).click();
     await expect(preview).toHaveCSS(
         'width',
-        `${await preview.evaluate((frame) => frame.parentElement.clientWidth)}px`,
+        `${await preview.evaluate((frame) => frame.parentElement?.clientWidth)}px`,
     );
 });

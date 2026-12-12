@@ -1,10 +1,10 @@
 import '../scss/main.scss';
-import persistMenu from './components/persist-menu';
-import patternSearch from './components/pattern-search';
-import tabbedContent from './components/tabbed-content';
-import syntaxHighlighting from './components/syntax-highlighting';
-import { resizeIframe } from './components/iframe';
-import { toggleNav } from './components/navigation';
+import { resizeIframe } from './components/iframe.js';
+import { toggleNav } from './components/navigation.js';
+import { patternSearch } from './components/pattern-search.js';
+import { persistMenu } from './components/persist-menu.js';
+import { syntaxHighlighting } from './components/syntax-highlighting.js';
+import { tabbedContent } from './components/tabbed-content.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     syntaxHighlighting();
