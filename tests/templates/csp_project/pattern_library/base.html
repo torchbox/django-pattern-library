@@ -1,0 +1,7 @@
+{% extends 'pattern_library/base.html' %}
+{% block custom_extra_js %}
+    {% if csp_nonce is not None %}<script nonce="{{ csp_nonce }}">document.documentElement.dataset.projectScript = "ready";</script>{% endif %}
+{% endblock %}
+{% block custom_extra_css %}
+    {% if csp_nonce is not None %}<style nonce="{{ csp_nonce }}">:root { --project-csp-style: ready; }</style>{% endif %}
+{% endblock %}

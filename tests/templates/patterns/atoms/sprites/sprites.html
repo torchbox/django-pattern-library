@@ -23,5 +23,5 @@
 <template>
     {% include "patterns/atoms/icons/icon.html" with name="__icon__" %}
 </template>
-<script src="{% static 'sprite-preview.js' %}"></script>
+<script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %} src="{% static 'sprite-preview.js' %}"></script>
 {% endif %}

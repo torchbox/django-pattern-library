@@ -13,6 +13,6 @@
             {% block content %}{{ pattern_library_rendered_pattern }}{% endblock %}
             {% include "patterns/atoms/sprites/sprites.html" %}
         </main>
-        <script src="{% static 'main.js' %}"></script>
+        <script{% if csp_nonce is not None %} nonce="{{ csp_nonce }}"{% endif %} src="{% static 'main.js' %}"></script>
     </body>
 </html>
