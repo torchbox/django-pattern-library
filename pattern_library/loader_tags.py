@@ -1,10 +1,27 @@
-from django.template import ContextPopException, Library
-from django.template.base import TemplateSyntaxError, token_kwargs
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, cast
+
+from django.template import Context, ContextPopException, Library
+from django.template.base import (
+    Parser,
+    TemplateSyntaxError,
+    Token,
+    token_kwargs,
+)
 from django.template.loader_tags import ExtendsNode as DjangoExtendsNode
 from django.template.loader_tags import IncludeNode as DjangoIncludeNode
 from django.template.loader_tags import construct_relative_path
 
 from pattern_library.utils import get_pattern_context, is_pattern_library_context
+
+if TYPE_CHECKING:
+    from jinja2 import Template as JinjaTemplate
+    from jinja2.compiler import CodeGenerator, Frame
+    from jinja2.nodes import Extends
+    from jinja2.runtime import Context as JinjaContext
+
 
 register = Library()
 
@@ -12,7 +29,7 @@ register = Library()
 class ExtendsNode(DjangoExtendsNode):
     """A copy of Django's ExtendsNode that injects context from a file."""
 
-    def render(self, context):
+    def render(self, context: Context) -> str:
         if is_pattern_library_context(context):
             parent_name = self.parent_name.resolve(context)
             parent_context = get_pattern_context(parent_name)
@@ -33,10 +50,10 @@ class ExtendsNode(DjangoExtendsNode):
                 for pop_dict in reversed(pop_dicts):
                     context.push(pop_dict)
 
-        return super().render(context)
+        return cast(str, super().render(context))
 
 
-def merge_pattern_context(context, pattern_context):
+def merge_pattern_context(context: Context, pattern_context: dict[str, Any]) -> None:
     # pattern_context is the included pattern's context from YAML
     # context is the context from the template containing the include tag
 
@@ -54,7 +71,7 @@ def merge_pattern_context(context, pattern_context):
 class IncludeNode(DjangoIncludeNode):
     """A copy of Django's IncludeNode that injects context from a file."""
 
-    def render(self, context):
+    def render(self, context: Context) -> str:
         if is_pattern_library_context(context):
             template = self.template.resolve(context)
             pattern_context = get_pattern_context(template, for_include=True)
@@ -63,7 +80,7 @@ class IncludeNode(DjangoIncludeNode):
             }
 
             if self.isolated_context:
-                context = context.new()
+                context = cast(Context, context.new())
 
             merge_pattern_context(context, pattern_context)
 
@@ -74,7 +91,7 @@ class IncludeNode(DjangoIncludeNode):
                 # Force superclass to render with the exact context we've provided.
                 self.extra_context = {}
                 self.isolated_context = False
-                output = super().render(context)
+                output = cast(str, super().render(context))
 
                 # Restore original context variables (nodes are rendered repeatedly inside for loops etc.)
                 self.extra_context = original_extra_context
@@ -82,11 +99,11 @@ class IncludeNode(DjangoIncludeNode):
 
                 return output
 
-        return super().render(context)
+        return cast(str, super().render(context))
 
 
 @register.tag("extends")
-def do_extends(parser, token):
+def do_extends(parser: Parser, token: Token) -> ExtendsNode:
     """
     A copy of Django's built-in {% extends ... %} tag that uses our custom
     ExtendsNode to allow us to load dummy context for the pattern library.
@@ -94,7 +111,9 @@ def do_extends(parser, token):
     bits = token.split_contents()
     if len(bits) != 2:
         raise TemplateSyntaxError(f"'{bits[0]}' takes one argument")
-    bits[1] = construct_relative_path(parser.origin.template_name, bits[1])
+    bits[1] = construct_relative_path(
+        getattr(parser.origin, "template_name", None), bits[1]
+    )
     parent_name = parser.compile_filter(bits[1])
     nodelist = parser.parse()
     if nodelist.get_nodes_by_type(ExtendsNode):
@@ -105,7 +124,7 @@ def do_extends(parser, token):
 
 
 @register.tag("include")
-def do_include(parser, token):
+def do_include(parser: Parser, token: Token) -> IncludeNode:
     """
     A copy of Django's built-in {% include ... %} tag that uses our custom
     IncludeNode to allow us to load dummy context for the pattern library.
@@ -139,7 +158,9 @@ def do_include(parser, token):
         options[option] = value
     isolated_context = options.get("only", False)
     namemap = options.get("with", {})
-    bits[1] = construct_relative_path(parser.origin.template_name, bits[1])
+    bits[1] = construct_relative_path(
+        getattr(parser.origin, "template_name", None), bits[1]
+    )
     return IncludeNode(
         parser.compile_filter(bits[1]),
         extra_context=namemap,
@@ -147,8 +168,9 @@ def do_include(parser, token):
     )
 
 
-def visit_extends(self, node, frame):
-    """This method overrides the jinja extends tag
+def visit_extends(self: CodeGenerator, node: Extends, frame: Frame) -> None:
+    """Compile the parent template with its pattern context.
+
     Is called as part of the compiler CodeGenerator
     and adds a line to use the template_new_context as
     part of the runtime render to pull in the dpl context
@@ -172,12 +194,13 @@ def visit_extends(self, node, frame):
 
 
 def template_new_context(
-    self,
-    vars=None,
-    shared=False,
-    locals=None,
-):
-    """This method overrides the jinja include tag
+    self: JinjaTemplate,
+    vars: dict[str, Any] | None = None,
+    shared: bool = False,
+    locals: Mapping[str, Any] | None = None,
+) -> JinjaContext:
+    """Include the named pattern's YAML defaults in its Jinja context.
+
     Is called as part of Template.render by jinja2 and is updated
     to pull in the dpl context
     Create a new :class:`Context` for this template.  The vars
@@ -191,6 +214,7 @@ def template_new_context(
 
     if (
         vars is not None
+        and self.name is not None
         and is_pattern_library_context(vars)
         and (pattern_context := get_pattern_context(self.name))
     ):

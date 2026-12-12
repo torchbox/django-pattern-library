@@ -1,6 +1,7 @@
 from pathlib import Path
+from typing import TypedDict, Unpack, cast
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand, CommandError, CommandParser
 from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.test.client import RequestFactory
@@ -15,10 +16,17 @@ from pattern_library.utils import (
 )
 
 
+class _RenderOptions(TypedDict):
+    verbosity: int
+    dry_run: bool
+    wrap_fragments: bool
+    output_dir: str
+
+
 class Command(BaseCommand):
     help = "Renders all django-pattern-library patterns to HTML files, in a directory structure."
 
-    def add_arguments(self, parser):
+    def add_arguments(self, parser: CommandParser) -> None:
         super().add_arguments(parser)
         parser.add_argument(
             "--output",
@@ -40,7 +48,7 @@ class Command(BaseCommand):
             help="Render fragment patterns wrapped in the base template.",
         )
 
-    def handle(self, **options):
+    def handle(self, **options: Unpack[_RenderOptions]) -> None:
         self.verbosity = options["verbosity"]
         self.dry_run = options["dry_run"]
         self.wrap_fragments = options["wrap_fragments"]
@@ -74,7 +82,7 @@ class Command(BaseCommand):
         if self.failure_count:
             raise CommandError(f"Failed to render {self.failure_count} pattern(s).")
 
-    def report_failure(self, template_name, error):
+    def report_failure(self, template_name: str, error: Exception) -> None:
         self.failure_count += 1
         self.stderr.write(f"{template_name}: {type(error).__name__}: {error}")
 
@@ -112,7 +120,7 @@ class Command(BaseCommand):
                 group_parent.mkdir(exist_ok=True)
             self.render_group(request, group_parent, subgroup)
 
-    def render_pattern(self, request, pattern_template_name):
+    def render_pattern(self, request: HttpRequest, pattern_template_name: str) -> str:
         if not self.wrap_fragments:
             return render_pattern(request, pattern_template_name)
 
@@ -124,6 +132,8 @@ class Command(BaseCommand):
             base_template = get_pattern_base_template_name()
             context = get_pattern_context(base_template)
             context["pattern_library_rendered_pattern"] = mark_safe(rendered_pattern)  # noqa: S308 - rendered template HTML
-            return render_to_string(base_template, request=request, context=context)
+            return cast(
+                str, render_to_string(base_template, request=request, context=context)
+            )
         else:
             return rendered_pattern

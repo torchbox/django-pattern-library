@@ -1,10 +1,13 @@
+from __future__ import annotations
+
 import operator
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, Protocol, TypedDict, TypeVar, cast
 
+from django.http import HttpRequest
 from django.template import TemplateDoesNotExist, engines
 from django.template.context import Context
 from django.template.loader import get_template, render_to_string
@@ -25,16 +28,33 @@ from pattern_library.exceptions import TemplateIsNotPattern
 from pattern_library.jinja2 import render_with_ancestors
 from pattern_library.yaml import PatternLibraryLoader
 
+if TYPE_CHECKING:
+    from django.template.backends.django import Template as DjangoTemplate
+    from django.template.backends.jinja2 import Template as JinjaTemplate
+
+
+class PatternEntry(Protocol):
+    """Navigation metadata attached to compiled templates during discovery."""
+
+    origin: Any  # Each Django template backend supplies its own origin class.
+    pattern_name: str
+    pattern_filename: str
+    pattern_status: str
+
+
+_Value = TypeVar("_Value")
 INCLUDED_TAG_OVERRIDES = "__pattern_library_included_tag_overrides"
 
 
 class PatternGroup(TypedDict):
-    # Django and Jinja expose different concrete template classes.
-    templates_stored: list[Any]
-    template_groups: dict[str, "PatternGroup"]
+    """Patterns and child groups in sidebar order."""
+
+    templates_stored: list[PatternEntry]
+    template_groups: dict[str, PatternGroup]
 
 
 def path_to_section() -> dict[str, str]:
+    """Map each configured folder prefix to its navigation section."""
     section_config = get_sections()
     sections = {}
     for section, paths in section_config:
@@ -44,6 +64,7 @@ def path_to_section() -> dict[str, str]:
 
 
 def is_pattern(template_name: str) -> bool:
+    """Check whether the template has a pattern suffix and belongs to a section."""
     if not template_name.endswith(get_pattern_template_suffix()):
         return False
 
@@ -51,13 +72,15 @@ def is_pattern(template_name: str) -> bool:
     return section is not None
 
 
-def is_pattern_library_context(context):
+def is_pattern_library_context(context: Context | Mapping[str, object]) -> bool:
+    """Return whether this context is being rendered by the pattern library."""
     context_var_name = get_pattern_context_var_name()
 
     return context.get(context_var_name) is True
 
 
 def section_for(template_folder: str) -> tuple[str | None, str | None]:
+    """Return the section name and configured prefix for a template folder."""
     paths = path_to_section()
     for path in paths:
         if template_folder.startswith(path):
@@ -69,7 +92,9 @@ def base_dict() -> PatternGroup:
     return {"templates_stored": [], "template_groups": {}}
 
 
-def order_dict(dictionary, key_sort=None):
+def order_dict(
+    dictionary: Mapping[str, _Value], key_sort: Callable[[str], int] | None = None
+) -> dict[str, _Value]:
     # Order a dictionary by the keys
     values = list(dictionary.items())
     if not key_sort:
@@ -80,6 +105,7 @@ def order_dict(dictionary, key_sort=None):
 
 
 def sort_pattern_entries(group: PatternGroup) -> None:
+    """Order patterns by display name and filename at every navigation level."""
     group["templates_stored"].sort(
         key=lambda template: (
             str(template.pattern_name).casefold(),
@@ -91,6 +117,7 @@ def sort_pattern_entries(group: PatternGroup) -> None:
 
 
 def get_template_dirs() -> list[Path]:
+    """Collect template roots in backend resolution order without duplicates."""
     template_dirs = []
     for engine in engines.all():
         template_dirs.extend(engine.template_dirs)
@@ -99,7 +126,8 @@ def get_template_dirs() -> list[Path]:
     return list(dict.fromkeys(Path(d).absolute() for d in template_dirs))
 
 
-def get_pattern_config_str(template_name):
+def get_pattern_config_str(template_name: str) -> str:
+    """Read the YAML sidecar, preferring .yaml over .yml."""
     replace_pattern = f"{get_pattern_template_suffix()}$"
     context_path = re.sub(replace_pattern, "", template_name)
 
@@ -113,24 +141,30 @@ def get_pattern_config_str(template_name):
         except TemplateDoesNotExist:
             return ""
 
-    return context_file.render()
+    return cast(str, context_file.render())
 
 
-def get_pattern_config(template_name):
+def get_pattern_config(template_name: str) -> dict[str, Any]:
+    """Load template metadata and context with the project's registered YAML tags."""
     registry.search_for_modifiers()
     config_str = get_pattern_config_str(template_name)
     if config_str:
         # Project-owned YAML supports registered constructors on our FullLoader.
-        return yaml.load(config_str, Loader=PatternLibraryLoader)  # noqa: S506 - project-defined constructors
+        return cast(dict[str, Any], yaml.load(config_str, Loader=PatternLibraryLoader))  # noqa: S506 - project-defined constructors
     return {}
 
 
 def get_pattern_status(config: dict[str, object]) -> str:
+    """Return a trimmed status label when the sidecar defines a string."""
     status = config.get("status")
     return status.strip() if isinstance(status, str) else ""
 
 
-def mark_context_strings_safe(value, parent=None, subscript=None):
+def mark_context_strings_safe(
+    value: object,
+    parent: list[Any] | dict[Any, Any] | None = None,
+    subscript: object = None,
+) -> None:
     if isinstance(value, list):
         for index, sub_value in enumerate(value):
             mark_context_strings_safe(sub_value, parent=value, subscript=index)
@@ -144,10 +178,17 @@ def mark_context_strings_safe(value, parent=None, subscript=None):
             raise TypeError(
                 "A string context value must belong to a list or dictionary"
             )
-        parent[subscript] = mark_safe(value)  # noqa: S308 - trusted project fixture HTML
+        html = mark_safe(value)  # noqa: S308 - trusted project fixture HTML
+        if isinstance(parent, list):
+            parent[cast(int, subscript)] = html
+        else:
+            parent[subscript] = html
 
 
-def get_pattern_context(template_name, *, for_include=False):
+def get_pattern_context(
+    template_name: str, *, for_include: bool = False
+) -> dict[str, Any]:
+    """Build the preview context, including local tag overrides for an include."""
     config = get_pattern_config(template_name)
     context = config.get("context", {})
 
@@ -159,7 +200,8 @@ def get_pattern_context(template_name, *, for_include=False):
     return context
 
 
-def get_pattern_markdown(template_name):
+def get_pattern_markdown(template_name: str) -> str:
+    """Render the Markdown sidecar for the pattern documentation tab."""
     replace_pattern = f"{get_pattern_template_suffix()}$"
     md_path = re.sub(replace_pattern, "", template_name)
 
@@ -173,8 +215,14 @@ def get_pattern_markdown(template_name):
 
 
 def render_pattern(
-    request, template_name, allow_non_patterns=False, config=None, *, ancestors=None
-):
+    request: HttpRequest | None,
+    template_name: str,
+    allow_non_patterns: bool = False,
+    config: dict[str, Any] | None = None,
+    *,
+    ancestors: list[str] | None = None,
+) -> str:
+    """Render a pattern with its preview context and optionally record its ancestry."""
     if not allow_non_patterns and not is_pattern(template_name):
         raise TemplateIsNotPattern
 
@@ -197,23 +245,28 @@ def render_pattern(
         ancestors.extend(
             DTLTemplateRenderer.get_template_ancestors(template_name, context)
         )
-        return template.render(context, request)
-    return render_to_string(template_name, request=request, context=context)
+        return cast(str, template.render(context, request))
+    return cast(str, render_to_string(template_name, request=request, context=context))
 
 
-def get_renderer():
+def get_renderer() -> type[TemplateRenderer]:
     return TemplateRenderer
 
 
-def _templates_in_folder(root, files, lookup_dir, base_path, on_error):
+def _templates_in_folder(
+    root: str | Path,
+    files: Sequence[str],
+    lookup_dir: Path,
+    base_path: str,
+    on_error: Callable[[str, Exception], None] | None,
+) -> list[PatternEntry]:
     found_templates = []
     for current_file in files:
-        pattern_path = Path(root) / current_file
-        pattern_path = os.path.relpath(pattern_path, lookup_dir)
+        pattern_path = os.path.relpath(Path(root) / current_file, lookup_dir)
 
         if is_pattern(pattern_path):
             try:
-                template = get_template(pattern_path)
+                template = cast(PatternEntry, get_template(pattern_path))
                 pattern_config = get_pattern_config(pattern_path)
                 pattern_name = pattern_config.get("name")
             except Exception as error:
@@ -243,6 +296,7 @@ class TemplateRenderer:
     def get_pattern_templates(
         cls, *, on_error: Callable[[str, Exception], None] | None = None
     ) -> PatternGroup:
+        """Discover templates in sidebar order, optionally reporting per-pattern failures."""
         templates = base_dict()
         template_dirs = get_template_dirs()
 
@@ -290,18 +344,22 @@ class TemplateRenderer:
         return templates
 
     @classmethod
-    def get_pattern_source(cls, template):
+    def get_pattern_source(cls, template: DjangoTemplate | JinjaTemplate) -> str:
         return cls._get_engine(template).get_pattern_source(template)
 
     @classmethod
-    def get_template_ancestors(cls, template_name, context=None):
+    def get_template_ancestors(
+        cls, template_name: str, context: Context | dict[str, Any] | None = None
+    ) -> list[str]:
         template = get_template(template_name)
         return cls._get_engine(template).get_template_ancestors(
             template_name, context=context
         )
 
     @classmethod
-    def _get_engine(cls, template):
+    def _get_engine(
+        cls, template: DjangoTemplate | JinjaTemplate
+    ) -> type[DTLTemplateRenderer] | type[JinjaTemplateRenderer]:
         if "jinja" in str(type(template)).lower():
             return JinjaTemplateRenderer
         return DTLTemplateRenderer
@@ -309,11 +367,16 @@ class TemplateRenderer:
 
 class DTLTemplateRenderer:
     @staticmethod
-    def get_pattern_source(template):
-        return escape(template.template.source)
+    def get_pattern_source(template: DjangoTemplate | JinjaTemplate) -> str:
+        return cast(str, escape(template.template.source))
 
     @classmethod
-    def get_template_ancestors(cls, template_name, context=None, ancestors=None):
+    def get_template_ancestors(
+        cls,
+        template_name: str,
+        context: Context | dict[str, Any] | None = None,
+        ancestors: list[str] | None = None,
+    ) -> list[str]:
         """
         Returns a list of template names, starting with provided name
         and followed by the names of any templates that extends until
@@ -341,11 +404,18 @@ class DTLTemplateRenderer:
 
 class JinjaTemplateRenderer:
     @staticmethod
-    def get_pattern_source(template):
-        return escape(Path(template.template.filename).read_text(encoding="utf-8"))
+    def get_pattern_source(template: DjangoTemplate | JinjaTemplate) -> str:
+        return cast(
+            str, escape(Path(template.template.filename).read_text(encoding="utf-8"))
+        )
 
     @classmethod
-    def get_template_ancestors(cls, template_name, context=None, ancestors=None):
+    def get_template_ancestors(
+        cls,
+        template_name: str,
+        context: Context | dict[str, Any] | None = None,
+        ancestors: list[str] | None = None,
+    ) -> list[str]:
         if ancestors is None:
             ancestors = []
         if context is None:
